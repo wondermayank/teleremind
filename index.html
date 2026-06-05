@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TeleRemind — Gentle Reminders via Telegram</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+  /* ── DESIGN TOKENS ──────────────────────────────── */
+  :root {
+    --purple:     #7C3AED;
+    --purple-lt:  #A78BFA;
+    --purple-xlt: #C4B5FD;
+    --blue:       #60A5FA;
+    --teal:       #B9D9DC;
+    --green:      #22C55E;
+    --red:        #EF4444;
+    --amber:      #F59E0B;
+    --text:       #1E1B4B;
+    --text-muted: #6B6B8C;
+    --glass-bg:   rgba(255,255,255,0.72);
+    --glass-border: rgba(180,150,255,0.22);
+    --shadow:     0 8px 32px rgba(124,58,237,0.10);
+    --shadow-lg:  0 20px 60px rgba(124,58,237,0.18);
+    --r-card:     18px;
+    --r-input:    12px;
+    --r-btn:      10px;
+    --WORKER_URL: "https://YOUR-WORKER.workers.dev";
+  }
+
+  /* ── RESET ──────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #F0EEFF;
+    min-height: 100vh;
+    color: var(--text);
+    overflow-x: hidden;
+  }
+
+  /* ── BACKGROUND MESH ────────────────────────────── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: -1;
+    background:
+      radial-gradient(ellipse 80% 60% at 10% 0%, rgba(167,139,250,0.28) 0%, transparent 70%),
+      radial-gradient(ellipse 60% 50% at 90% 10%, rgba(96,165,250,0.20) 0%, transparent 70%),
+      radial-gradient(ellipse 50% 40% at 50% 90%, rgba(185,217,220,0.25) 0%, transparent 70%),
+      #F0EEFF;
+  }
+
+  /* ── NAVBAR ─────────────────────────────────────── */
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    background: rgba(255,255,255,0.80);
+    border-bottom: 1px solid var(--glass-border);
+    padding: 0 24px;
+    height: 60px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .nav-logo {
+    display: flex; align-items: center; gap: 9px;
+    font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.15rem;
+    background: linear-gradient(120deg, var(--purple), var(--blue));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    text-decoration: none;
+  }
+  .nav-logo svg { flex-shrink: 0; }
+
+  /* Badge */
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 13px; border-radius: 99px;
+    font-size: 0.80rem; font-weight: 500;
+    backdrop-filter: blur(10px);
+    border: 1px solid transparent;
+    transition: all .25s;
+  }
+  .badge-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .badge.checking { background: rgba(245,158,11,0.12); border-color: rgba(245,158,11,0.3); color: var(--amber); }
+  .badge.checking .badge-dot { background: var(--amber); animation: pulse 1s infinite; }
+  .badge.connected { background: rgba(34,197,94,0.10); border-color: rgba(34,197,94,0.3); color: #16A34A; }
+  .badge.connected .badge-dot { background: var(--green); }
+  .badge.disconnected { background: rgba(239,68,68,0.08); border-color: rgba(239,68,68,0.2); color: var(--red); }
+  .badge.disconnected .badge-dot { background: var(--red); }
+
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+  /* ── MAIN ───────────────────────────────────────── */
+  main {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 32px 16px 80px;
+  }
+
+  /* ── GLASS CARD ─────────────────────────────────── */
+  .card {
+    background: var(--glass-bg);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--r-card);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 20px 24px 16px;
+    display: flex; align-items: center; gap: 10px;
+    border-bottom: 1px solid var(--glass-border);
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1rem;
+    color: var(--text);
+  }
+  .card-body { padding: 22px 24px; }
+
+  /* ── CONNECT BANNER ─────────────────────────────── */
+  #connect-section {
+    text-align: center;
+    padding: 44px 24px 36px;
+    animation: fadeUp .5s ease both;
+  }
+  #connect-section .big-icon {
+    width: 72px; height: 72px;
+    margin: 0 auto 20px;
+    background: linear-gradient(135deg, #229ED9, #2AABEE);
+    border-radius: 22px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 8px 24px rgba(34,158,217,0.30);
+  }
+  #connect-section h2 {
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.4rem;
+    margin-bottom: 8px;
+  }
+  #connect-section p { color: var(--text-muted); font-size: .92rem; margin-bottom: 24px; }
+
+  .input-group { position: relative; margin-bottom: 6px; }
+  .input-group .prefix {
+    position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+    color: var(--purple-lt); font-weight: 600; font-size: 1rem; pointer-events: none;
+  }
+  input[type="text"], input[type="datetime-local"], textarea, select {
+    width: 100%; padding: 12px 14px 12px 34px;
+    border: 1.5px solid rgba(167,139,250,0.30);
+    border-radius: var(--r-input);
+    font-family: 'DM Sans', sans-serif; font-size: .93rem;
+    background: rgba(255,255,255,0.70);
+    color: var(--text);
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  input[type="text"].no-prefix, input[type="datetime-local"], textarea, select {
+    padding-left: 14px;
+  }
+  input:focus, textarea:focus, select:focus {
+    border-color: var(--purple);
+    box-shadow: 0 0 0 3px rgba(124,58,237,0.10);
+  }
+  textarea { resize: vertical; min-height: 72px; }
+  select { cursor: pointer; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%237C3AED' stroke-width='1.8' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; }
+
+  /* ── BUTTONS ─────────────────────────────────────── */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    padding: 11px 22px; border: none; border-radius: var(--r-btn);
+    font-family: 'DM Sans', sans-serif; font-size: .90rem; font-weight: 500;
+    cursor: pointer; transition: all .2s; text-decoration: none;
+  }
+  .btn-primary {
+    background: linear-gradient(130deg, var(--purple) 0%, #9333EA 100%);
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(124,58,237,0.30);
+  }
+  .btn-primary:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(124,58,237,0.40); }
+  .btn-primary:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+  .btn-outline {
+    background: rgba(255,255,255,0.6);
+    border: 1.5px solid rgba(124,58,237,0.30);
+    color: var(--purple);
+  }
+  .btn-outline:hover { background: rgba(124,58,237,0.06); border-color: var(--purple); }
+  .btn-full { width: 100%; }
+  .btn-sm { padding: 6px 14px; font-size: .82rem; }
+  .btn-danger { background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.25); color: var(--red); }
+  .btn-danger:hover { background: rgba(239,68,68,0.14); }
+
+  .bot-link-row {
+    margin-top: 14px; display: flex; align-items: center; justify-content: center;
+    gap: 8px; color: var(--text-muted); font-size: .84rem;
+  }
+
+  /* connected banner */
+  #connected-banner {
+    display: none;
+    background: linear-gradient(120deg, rgba(34,197,94,0.10), rgba(96,165,250,0.08));
+    border: 1px solid rgba(34,197,94,0.20);
+    border-radius: var(--r-card);
+    padding: 14px 20px;
+    display: none; align-items: center; gap: 12px;
+    margin-bottom: 22px;
+    animation: fadeUp .4s ease both;
+  }
+  #connected-banner .avatar {
+    width: 38px; height: 38px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--green), var(--teal));
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; color: #fff; font-size: .95rem; flex-shrink: 0;
+  }
+  #connected-banner .name { font-weight: 600; font-size: .95rem; }
+  #connected-banner .sub  { font-size: .80rem; color: var(--text-muted); }
+  #connected-banner .ml-auto { margin-left: auto; }
+
+  /* ── REMINDER COUNTER CHIP ────────────────────────── */
+  .quota-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 20px;
+    background: rgba(124,58,237,0.06);
+    border-radius: 12px;
+    margin-bottom: 18px;
+    font-size: .85rem;
+  }
+  .quota-bar strong { color: var(--purple); font-weight: 700; }
+  .quota-pips { display: flex; gap: 6px; }
+  .pip {
+    width: 26px; height: 8px; border-radius: 99px;
+    background: rgba(167,139,250,0.25); transition: background .3s;
+  }
+  .pip.filled { background: var(--purple); }
+  .pip.daily-pip.filled { background: linear-gradient(90deg, var(--blue), var(--teal)); }
+
+  /* ── FORM GRID ───────────────────────────────────── */
+  .form-row { display: grid; gap: 14px; margin-bottom: 14px; }
+  .form-row.two { grid-template-columns: 1fr 1fr; }
+  .form-label { display: block; font-size: .82rem; font-weight: 500; color: var(--text-muted); margin-bottom: 5px; }
+  .field-error { color: var(--red); font-size: .78rem; margin-top: 4px; display: none; }
+  .field-error.show { display: block; }
+
+  /* ── DAILY REMINDER SECTION ────────────────────────── */
+  #daily-section {
+    border-top: 1.5px dashed rgba(96,165,250,0.30);
+    padding-top: 18px; margin-top: 18px;
+  }
+  .daily-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: linear-gradient(120deg, rgba(96,165,250,0.12), rgba(185,217,220,0.18));
+    border: 1px solid rgba(96,165,250,0.28);
+    color: #2563EB; padding: 4px 12px; border-radius: 99px; font-size: .78rem; font-weight: 600;
+    margin-bottom: 12px;
+  }
+  .daily-set-info {
+    background: linear-gradient(120deg, rgba(96,165,250,0.08), rgba(185,217,220,0.10));
+    border: 1px solid rgba(96,165,250,0.20);
+    border-radius: 12px; padding: 14px 16px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .daily-set-info .di-text strong { font-size: .92rem; display: block; }
+  .daily-set-info .di-text span { font-size: .80rem; color: var(--text-muted); }
+
+  /* ── TABS ─────────────────────────────────────────── */
+  .tabs { display: flex; gap: 6px; margin-bottom: 18px; }
+  .tab-btn {
+    padding: 8px 18px; border: none; border-radius: 99px; cursor: pointer;
+    font-family: 'DM Sans', sans-serif; font-size: .85rem; font-weight: 500;
+    transition: all .2s; background: rgba(255,255,255,0.50);
+    color: var(--text-muted); border: 1px solid transparent;
+  }
+  .tab-btn.active {
+    background: var(--purple); color: #fff;
+    box-shadow: 0 3px 10px rgba(124,58,237,0.28);
+  }
+  .tab-count {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 18px; height: 18px; border-radius: 50%; font-size: .70rem; font-weight: 700;
+    background: rgba(255,255,255,0.30); margin-left: 4px;
+  }
+  .tab-btn.active .tab-count { background: rgba(255,255,255,0.28); }
+
+  /* ── REMINDER CARDS ──────────────────────────────── */
+  .reminder-card {
+    background: rgba(255,255,255,0.68);
+    border: 1px solid var(--glass-border);
+    border-radius: 14px;
+    padding: 16px 18px;
+    margin-bottom: 10px;
+    display: flex; gap: 14px; align-items: flex-start;
+    animation: fadeUp .35s ease both;
+    transition: opacity .3s, transform .3s;
+  }
+  .reminder-card.deleting { opacity: 0; transform: translateY(8px); }
+  .reminder-card .rc-icon {
+    width: 38px; height: 38px; border-radius: 10px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .rc-icon.upcoming { background: rgba(124,58,237,0.10); }
+  .rc-icon.sent     { background: rgba(34,197,94,0.10); }
+  .rc-icon.daily-icon { background: rgba(96,165,250,0.12); }
+  .rc-body { flex: 1; min-width: 0; }
+  .rc-title { font-weight: 600; font-size: .93rem; margin-bottom: 2px; }
+  .rc-meta  { font-size: .78rem; color: var(--text-muted); margin-bottom: 6px; }
+  .rc-desc  { font-size: .83rem; color: var(--text-muted); margin-bottom: 8px; background: rgba(0,0,0,0.03); padding: 6px 10px; border-radius: 8px; }
+  .rc-countdown {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: .78rem; color: var(--purple); font-weight: 500;
+  }
+  .rc-actions { margin-left: auto; flex-shrink: 0; }
+  .rc-tag {
+    display: inline-flex; align-items: center; gap: 4px; font-size: .72rem; font-weight: 600;
+    padding: 2px 8px; border-radius: 99px; margin-right: 5px;
+    background: rgba(124,58,237,0.10); color: var(--purple);
+  }
+  .rc-tag.daily-tag { background: rgba(96,165,250,0.12); color: #2563EB; }
+
+  /* ── EMPTY STATE ──────────────────────────────────── */
+  .empty-state {
+    text-align: center; padding: 40px 20px;
+    color: var(--text-muted);
+    animation: fadeUp .4s ease both;
+  }
+  .empty-state .es-icon { margin: 0 auto 14px; opacity: .55; }
+  .empty-state p { font-size: .90rem; }
+
+  /* ── TOAST ────────────────────────────────────────── */
+  #toast-container {
+    position: fixed; top: 70px; right: 16px; z-index: 9999;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .toast {
+    min-width: 260px; max-width: 340px;
+    backdrop-filter: blur(20px);
+    border-radius: 12px; padding: 12px 16px;
+    display: flex; align-items: center; gap: 10px;
+    font-size: .87rem; font-weight: 500;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+    animation: slideIn .3s ease both;
+  }
+  .toast.hiding { animation: slideOut .3s ease both; }
+  .toast.success { background: rgba(240,253,244,0.92); border: 1px solid rgba(34,197,94,0.30); color: #16A34A; }
+  .toast.error   { background: rgba(254,242,242,0.92); border: 1px solid rgba(239,68,68,0.30); color: #DC2626; }
+  .toast.info    { background: rgba(245,243,255,0.92); border: 1px solid rgba(124,58,237,0.25); color: var(--purple); }
+
+  /* ── LOADING SPINNER ──────────────────────────────── */
+  .spinner {
+    width: 16px; height: 16px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.35);
+    border-top-color: #fff;
+    animation: spin .6s linear infinite; flex-shrink: 0;
+  }
+  .spinner.dark { border-color: rgba(124,58,237,0.2); border-top-color: var(--purple); }
+
+  /* ── SYNC LINE ────────────────────────────────────── */
+  #sync-line {
+    font-size: .75rem; color: var(--text-muted);
+    margin-bottom: 14px; text-align: right;
+    display: none;
+  }
+
+  /* ── FOOTER ──────────────────────────────────────── */
+  footer {
+    text-align: center; padding: 24px 16px;
+    color: var(--text-muted); font-size: .80rem;
+    border-top: 1px solid rgba(180,150,255,0.15);
+    display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap;
+  }
+  footer a { color: var(--purple-lt); text-decoration: none; }
+  footer a:hover { color: var(--purple); }
+  .footer-sep { opacity: .4; }
+
+  /* ── ANIMATIONS ──────────────────────────────────── */
+  @keyframes fadeUp   { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:none} }
+  @keyframes slideIn  { from{opacity:0;transform:translateX(20px)} to{opacity:1;transform:none} }
+  @keyframes slideOut { to{opacity:0;transform:translateX(20px)} }
+  @keyframes spin     { to{transform:rotate(360deg)} }
+
+  /* ── RESPONSIVE ──────────────────────────────────── */
+  @media (max-width: 480px) {
+    .form-row.two { grid-template-columns: 1fr; }
+    nav { padding: 0 14px; }
+    main { padding: 20px 12px 60px; }
+    .card-body { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── NAVBAR ── -->
+<nav>
+  <a class="nav-logo" href="#">
+    <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+      <rect width="22" height="22" rx="6" fill="url(#ng)"/>
+      <path d="M7 11l3 3 5-6" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <defs><linearGradient id="ng" x1="0" y1="0" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+        <stop stop-color="#7C3AED"/><stop offset="1" stop-color="#60A5FA"/>
+      </linearGradient></defs>
+    </svg>
+    TeleRemind
+  </a>
+  <div id="status-badge" class="badge checking">
+    <span class="badge-dot"></span>
+    <span id="badge-text">Checking...</span>
+  </div>
+</nav>
+
+<!-- ── TOAST CONTAINER ── -->
+<div id="toast-container"></div>
+
+<main>
+
+  <!-- ── CONNECT SECTION (shown when NOT connected) ── -->
+  <div id="connect-section" class="card" style="display:none;">
+    <div class="big-icon">
+      <svg width="38" height="32" viewBox="0 0 38 32" fill="none">
+        <path d="M35.5 1.5L1.5 14.5l10 3.5 4 11 5.5-7 8 6L35.5 1.5z" fill="#fff" opacity=".95"/>
+        <path d="M11.5 18l3-2 3.5 5" stroke="#229ED9" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <h2>Connect your Telegram</h2>
+    <p>Enter your Telegram username to get started.<br>You can set up to <strong>2 reminders</strong>.</p>
+    <div class="input-group">
+      <span class="prefix">@</span>
+      <input type="text" id="username-input" placeholder="your_telegram_username" autocomplete="off" autocapitalize="off" spellcheck="false">
+    </div>
+    <div class="field-error" id="username-error"></div>
+    <br>
+    <button class="btn btn-primary btn-full" id="connect-btn" onclick="onConnect()">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 8h12M9 3l5 5-5 5" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Check Connection
+    </button>
+    <div class="bot-link-row">
+      First time?
+      <a class="btn btn-outline btn-sm" href="https://t.me/TeleRemindBot" target="_blank">
+        Open @TeleRemindBot
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 10L10 2M10 2H5M10 2v5" stroke="#7C3AED" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </a>
+      → send /start → come back here
+    </div>
+  </div>
+
+  <!-- ── CONNECTED BANNER (shown when connected) ── -->
+  <div id="connected-banner" style="display:none; flex-direction:row;">
+    <div class="avatar" id="avatar-letter">M</div>
+    <div>
+      <div class="name" id="greeting-name">Hello, Mayank!</div>
+      <div class="sub">Connected as @<span id="greeting-username">mayank</span></div>
+    </div>
+    <div class="ml-auto" style="display:flex;align-items:center;gap:8px;">
+      <button class="btn btn-outline btn-sm" onclick="onDisconnect()">Disconnect</button>
+    </div>
+  </div>
+
+  <!-- ── QUOTA BAR ── -->
+  <div id="quota-bar" class="quota-bar" style="display:none;">
+    <div>
+      <span id="quota-label">Reminders used</span>
+      <br><span style="font-size:.75rem;color:var(--text-muted)">Max 2 regular + 1 daily reminder</span>
+    </div>
+    <div class="quota-pips">
+      <div class="pip" id="pip1"></div>
+      <div class="pip" id="pip2"></div>
+      <div class="pip daily-pip" id="pip-daily" title="Daily reminder"></div>
+    </div>
+  </div>
+
+  <!-- ── ADD REMINDER FORM ── -->
+  <div id="form-section" class="card" style="display:none;margin-bottom:22px;">
+    <div class="card-header">
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+        <path d="M9 1v1M9 16v1M1 9H2M16 9h1M3.22 3.22l.71.71M14.07 14.07l.71.71M3.22 14.78l.71-.71M14.07 3.93l.71-.71" stroke="#7C3AED" stroke-width="1.4" stroke-linecap="round"/>
+        <circle cx="9" cy="9" r="3.5" stroke="#7C3AED" stroke-width="1.4"/>
+      </svg>
+      New Reminder
+      <span id="form-slot-info" style="margin-left:auto;font-size:.76rem;color:var(--text-muted);font-weight:400;"></span>
+    </div>
+    <div class="card-body">
+      <!-- Regular reminder -->
+      <div id="regular-form">
+        <div class="form-row">
+          <div>
+            <label class="form-label">Title *</label>
+            <input type="text" id="r-title" class="no-prefix" placeholder="e.g. Doctor appointment" maxlength="80">
+            <div class="field-error" id="r-title-err">Please enter a title.</div>
+          </div>
+        </div>
+        <div class="form-row">
+          <div>
+            <label class="form-label">Description (optional)</label>
+            <textarea id="r-desc" class="no-prefix" placeholder="Any extra notes..."></textarea>
+          </div>
+        </div>
+        <div class="form-row two">
+          <div>
+            <label class="form-label">Date &amp; Time *</label>
+            <input type="datetime-local" id="r-time">
+            <div class="field-error" id="r-time-err">Choose a future date &amp; time.</div>
+          </div>
+          <div>
+            <label class="form-label">Recurrence</label>
+            <select id="r-recur">
+              <option value="none">None</option>
+              <option value="weekly">Weekly</option>
+              <option value="monthly">Monthly</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-full" id="add-btn" onclick="onAddReminder()">
+          <svg width="15" height="15" viewBox="0 0 15 15" fill="none"><path d="M7.5 2v11M2 7.5h11" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>
+          Add Reminder
+        </button>
+      </div>
+
+      <!-- Daily reminder section -->
+      <div id="daily-section">
+        <div class="daily-badge">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="5" stroke="#2563EB" stroke-width="1.2"/><path d="M6 3v3l2 1.5" stroke="#2563EB" stroke-width="1.2" stroke-linecap="round"/></svg>
+          Daily Reminder (Once a Month)
+        </div>
+
+        <div id="daily-form-inner">
+          <p style="font-size:.83rem;color:var(--text-muted);margin-bottom:12px;">
+            Set once — fires every day for 30 days at the same time. Perfect for medication, exercise, or routines.
+          </p>
+          <div class="form-row two">
+            <div>
+              <label class="form-label">Reminder Title *</label>
+              <input type="text" id="d-title" class="no-prefix" placeholder="e.g. Take medicine" maxlength="60">
+              <div class="field-error" id="d-title-err">Please enter a title.</div>
+            </div>
+            <div>
+              <label class="form-label">Time *</label>
+              <input type="time" id="d-time" style="width:100%;padding:12px 14px;border:1.5px solid rgba(167,139,250,0.30);border-radius:12px;font-family:'DM Sans',sans-serif;font-size:.93rem;background:rgba(255,255,255,0.70);color:var(--text);outline:none;">
+              <div class="field-error" id="d-time-err">Please choose a time.</div>
+            </div>
+          </div>
+          <button class="btn btn-full" id="daily-btn" onclick="onAddDailyReminder()"
+            style="background:linear-gradient(130deg,#2563EB,#06B6D4);color:#fff;box-shadow:0 4px 14px rgba(37,99,235,0.25);">
+            <svg width="15" height="15" viewBox="0 0 15 15" fill="none"><path d="M7.5 2v11M2 7.5h11" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>
+            Set Daily Reminder (30 Days)
+          </button>
+        </div>
+
+        <!-- When daily is already set -->
+        <div id="daily-already-set" style="display:none;">
+          <div class="daily-set-info">
+            <svg width="32" height="32" viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="15" fill="rgba(96,165,250,0.12)" stroke="rgba(96,165,250,0.3)"/><path d="M16 8v8l4 3" stroke="#2563EB" stroke-width="1.6" stroke-linecap="round"/></svg>
+            <div class="di-text">
+              <strong id="daily-set-title">Take medicine</strong>
+              <span id="daily-set-sub">Daily at 8:00 AM · <span id="daily-days-left">28</span> days remaining</span>
+            </div>
+            <button class="btn btn-danger btn-sm" style="margin-left:auto;" onclick="onDeleteDailyReminder()">Remove</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── REMINDERS LIST ── -->
+  <div id="list-section" style="display:none;">
+    <div id="sync-line">Last synced: just now</div>
+    <div class="tabs">
+      <button class="tab-btn active" id="tab-upcoming" onclick="switchTab('upcoming')">
+        Upcoming <span class="tab-count" id="count-upcoming">0</span>
+      </button>
+      <button class="tab-btn" id="tab-sent" onclick="switchTab('sent')">
+        Sent <span class="tab-count" id="count-sent">0</span>
+      </button>
+    </div>
+    <div id="tab-upcoming-content"></div>
+    <div id="tab-sent-content" style="display:none;"></div>
+  </div>
+
+</main>
+
+<footer>
+  <span>Built with Firebase · Cloudflare Workers · Telegram Bot API</span>
+  <span class="footer-sep">·</span>
+  <a href="https://t.me/TeleRemindBot" target="_blank">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M21.5 2.5L1 10l7.5 2.5 2.5 7.5 3-4.5 5 3.5L21.5 2.5z" stroke="#A78BFA" stroke-width="1.5" stroke-linejoin="round"/></svg>
+    Telegram
+  </a>
+</footer>
+
+<script>
+/* ── CONFIG ──────────────────────────────────────────────────── */
+const WORKER_URL = 'https://YOUR-WORKER.workers.dev'; // ← Replace with your Cloudflare Worker URL
+
+/* ── STATE ───────────────────────────────────────────────────── */
+let currentUser   = null;  // { username, first_name }
+let allReminders  = [];    // full list from worker
+let currentTab    = 'upcoming';
+let refreshTimer  = null;
+
+const MAX_REGULAR = 2;     // only 2 regular reminders allowed
+const DAILY_KEY   = 'teleremind_daily'; // localStorage key for daily reminder meta
+
+/* ── INIT ─────────────────────────────────────────────────────── */
+document.addEventListener('DOMContentLoaded', () => {
+  const saved = localStorage.getItem('teleremind_username');
+  if (saved) {
+    setCheckingBadge();
+    checkUser(saved);
+  } else {
+    showConnectSection();
+  }
+  requestNotificationPermission();
+
+  setInterval(() => { if (currentUser) refreshReminders(); }, 60000);
+  setInterval(checkBrowserNotifications, 60000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && currentUser) refreshReminders();
+  });
+});
+
+/* ── BADGE HELPERS ────────────────────────────────────────────── */
+function setCheckingBadge() {
+  const b = document.getElementById('status-badge');
+  b.className = 'badge checking';
+  document.getElementById('badge-text').textContent = 'Checking...';
+}
+function setConnectedBadge(username) {
+  const b = document.getElementById('status-badge');
+  b.className = 'badge connected';
+  document.getElementById('badge-text').textContent = `@${username}`;
+}
+function setDisconnectedBadge() {
+  const b = document.getElementById('status-badge');
+  b.className = 'badge disconnected';
+  document.getElementById('badge-text').textContent = 'Not Connected';
+}
+
+/* ── CONNECT / DISCONNECT ────────────────────────────────────── */
+function showConnectSection() {
+  document.getElementById('connect-section').style.display = 'block';
+  document.getElementById('connected-banner').style.display = 'none';
+  document.getElementById('form-section').style.display = 'none';
+  document.getElementById('list-section').style.display = 'none';
+  document.getElementById('quota-bar').style.display = 'none';
+  setDisconnectedBadge();
+}
+
+async function onConnect() {
+  const raw = document.getElementById('username-input').value;
+  const username = raw.trim().replace(/^@/, '').toLowerCase();
+  const errEl = document.getElementById('username-error');
+  if (!username) { showFieldError(errEl, 'Please enter your Telegram username.'); return; }
+  hideFieldError(errEl);
+
+  const btn = document.getElementById('connect-btn');
+  setLoadingBtn(btn, 'Checking...');
+  try {
+    const data = await apiGet(`/check-user?username=${username}`);
+    if (data.connected) {
+      localStorage.setItem('teleremind_username', username);
+      onUserConnected({ username, first_name: data.first_name || username });
+      showToast('success', `Connected as @${username}!`);
+    } else if (data.reason === 'inactive') {
+      showToast('error', 'Account disconnected. Send /start to the bot to reconnect.');
+    } else {
+      showToast('error', 'Username not found. Open the bot, send /start, then try again.');
+    }
+  } catch(e) {
+    showToast('error', 'Could not reach server. Please try again.');
+  }
+  resetBtn(btn, 'Check Connection');
+}
+
+async function checkUser(username) {
+  try {
+    const data = await apiGet(`/check-user?username=${username}`);
+    if (data.connected) {
+      onUserConnected({ username, first_name: data.first_name || username });
+    } else {
+      localStorage.removeItem('teleremind_username');
+      showConnectSection();
+    }
+  } catch(e) {
+    localStorage.removeItem('teleremind_username');
+    showConnectSection();
+  }
+}
+
+function onUserConnected(user) {
+  currentUser = user;
+  setConnectedBadge(user.username);
+
+  document.getElementById('connect-section').style.display = 'none';
+
+  const banner = document.getElementById('connected-banner');
+  banner.style.display = 'flex';
+  document.getElementById('avatar-letter').textContent = (user.first_name || user.username)[0].toUpperCase();
+  document.getElementById('greeting-name').textContent = `Hello, ${user.first_name || user.username}!`;
+  document.getElementById('greeting-username').textContent = user.username;
+
+  document.getElementById('form-section').style.display = 'block';
+  document.getElementById('list-section').style.display = 'block';
+  document.getElementById('quota-bar').style.display = 'flex';
+  document.getElementById('sync-line').style.display = 'block';
+
+  loadReminders();
+}
+
+function onDisconnect() {
+  localStorage.removeItem('teleremind_username');
+  currentUser = null;
+  allReminders = [];
+  if (refreshTimer) clearInterval(refreshTimer);
+  showConnectSection();
+}
+
+/* ── DAILY REMINDER LOGIC ─────────────────────────────────────── */
+// Daily reminder meta stored in localStorage: { id, title, time, startISO, endISO }
+function getDailyMeta() {
+  const raw = localStorage.getItem(DAILY_KEY);
+  if (!raw) return null;
+  try { return JSON.parse(raw); } catch { return null; }
+}
+function setDailyMeta(meta) { localStorage.setItem(DAILY_KEY, JSON.stringify(meta)); }
+function clearDailyMeta() { localStorage.removeItem(DAILY_KEY); }
+
+function renderDailySection() {
+  const meta = getDailyMeta();
+  if (meta && currentUser && meta.username === currentUser.username) {
+    // Check if still within 30 days
+    const daysLeft = Math.ceil((new Date(meta.endISO) - new Date()) / 86400000);
+    if (daysLeft <= 0) {
+      clearDailyMeta();
+      renderDailySection();
+      return;
+    }
+    document.getElementById('daily-form-inner').style.display = 'none';
+    document.getElementById('daily-already-set').style.display = 'block';
+    document.getElementById('daily-set-title').textContent = meta.title;
+    document.getElementById('daily-set-sub').textContent = `Daily at ${meta.time} · ${daysLeft} day${daysLeft!==1?'s':''} remaining`;
+    document.getElementById('pip-daily').classList.add('filled');
+  } else {
+    document.getElementById('daily-form-inner').style.display = 'block';
+    document.getElementById('daily-already-set').style.display = 'none';
+    document.getElementById('pip-daily').classList.remove('filled');
+  }
+}
+
+async function onAddDailyReminder() {
+  const title = document.getElementById('d-title').value.trim();
+  const time  = document.getElementById('d-time').value;
+  const te = document.getElementById('d-title-err');
+  const te2 = document.getElementById('d-time-err');
+  let ok = true;
+  if (!title) { showFieldError(te, 'Please enter a title.'); ok = false; } else hideFieldError(te);
+  if (!time)  { showFieldError(te2, 'Please choose a time.'); ok = false; } else hideFieldError(te2);
+  if (!ok) return;
+
+  const btn = document.getElementById('daily-btn');
+  setLoadingBtn(btn, 'Setting up...');
+
+  // Build today at the chosen time as first fire
+  const now = new Date();
+  const [hh, mm] = time.split(':').map(Number);
+  const firstFire = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0);
+  if (firstFire <= now) firstFire.setDate(firstFire.getDate() + 1); // if time already passed today, start tomorrow
+
+  const endDate = new Date(firstFire);
+  endDate.setDate(endDate.getDate() + 30);
+
+  try {
+    // We save a single reminder with recurrence: "daily" to the worker
+    // The worker will auto-create the next one each day
+    const body = {
+      username:    currentUser.username,
+      title:       title,
+      description: `Daily reminder — 30-day series`,
+      remind_at:   firstFire.toISOString(),
+      recurrence:  'daily'
+    };
+    const res = await apiPost('/save-reminder', body);
+    if (res.success) {
+      setDailyMeta({
+        id:       res.id,
+        title,
+        time:     formatTime12(hh, mm),
+        startISO: firstFire.toISOString(),
+        endISO:   endDate.toISOString(),
+        username: currentUser.username
+      });
+      showToast('success', `Daily reminder set! You'll get a Telegram message every day at ${formatTime12(hh,mm)} for 30 days.`);
+      document.getElementById('d-title').value = '';
+      document.getElementById('d-time').value  = '';
+      renderDailySection();
+      refreshReminders();
+    } else {
+      showToast('error', res.error || 'Failed to save.');
+    }
+  } catch(e) {
+    showToast('error', 'Could not reach server.');
+  }
+  resetBtn(btn, 'Set Daily Reminder (30 Days)', '#2563EB');
+}
+
+async function onDeleteDailyReminder() {
+  if (!confirm('Remove the daily reminder? This will stop future reminders in this series.')) return;
+  const meta = getDailyMeta();
+  if (!meta) return;
+  try {
+    await apiDelete('/delete-reminder', { id: meta.id, username: currentUser.username });
+    clearDailyMeta();
+    showToast('info', 'Daily reminder removed.');
+    renderDailySection();
+    refreshReminders();
+  } catch(e) {
+    showToast('error', 'Failed to delete. Please try again.');
+  }
+}
+
+/* ── ADD REGULAR REMINDER ─────────────────────────────────────── */
+async function onAddReminder() {
+  const regularCount = allReminders.filter(r => !r.is_sent && !r.is_deleted && r.recurrence !== 'daily').length;
+  if (regularCount >= MAX_REGULAR) {
+    showToast('error', `You can only have ${MAX_REGULAR} reminders at a time. Delete one first.`);
+    return;
+  }
+
+  const title  = document.getElementById('r-title').value.trim();
+  const desc   = document.getElementById('r-desc').value.trim();
+  const timeV  = document.getElementById('r-time').value;
+  const recur  = document.getElementById('r-recur').value;
+  const te     = document.getElementById('r-title-err');
+  const te2    = document.getElementById('r-time-err');
+  let ok = true;
+
+  if (!title) { showFieldError(te, 'Please enter a title.'); ok = false; } else hideFieldError(te);
+  if (!timeV) { showFieldError(te2, 'Please choose a date & time.'); ok = false; }
+  else {
+    const chosen = new Date(timeV);
+    const minFire = new Date(Date.now() + 2 * 60000);
+    if (chosen <= minFire) { showFieldError(te2, 'Please choose a future date & time (at least 2 min ahead).'); ok = false; }
+    else hideFieldError(te2);
+  }
+  if (!ok) return;
+
+  const btn = document.getElementById('add-btn');
+  setLoadingBtn(btn, 'Saving...');
+  try {
+    const res = await apiPost('/save-reminder', {
+      username:    currentUser.username,
+      title,
+      description: desc,
+      remind_at:   new Date(timeV).toISOString(),
+      recurrence:  recur
+    });
+    if (res.success) {
+      document.getElementById('r-title').value = '';
+      document.getElementById('r-desc').value  = '';
+      document.getElementById('r-time').value  = '';
+      document.getElementById('r-recur').value = 'none';
+      showToast('success', `Reminder saved! You'll get a Telegram message at ${formatDate(new Date(timeV))}.`);
+      refreshReminders();
+    } else {
+      showToast('error', res.error || 'Failed to save reminder.');
+    }
+  } catch(e) {
+    showToast('error', 'Could not reach server. Please try again.');
+  }
+  resetBtn(btn, 'Add Reminder');
+}
+
+/* ── LOAD / REFRESH ──────────────────────────────────────────── */
+async function loadReminders()    { await refreshReminders(); }
+async function refreshReminders() {
+  if (!currentUser) return;
+  try {
+    const data = await apiGet(`/get-reminders?username=${currentUser.username}`);
+    allReminders = Array.isArray(data) ? data : (data.reminders || []);
+    renderLists();
+    updateQuotaBar();
+    renderDailySection();
+    document.getElementById('sync-line').textContent = 'Last synced: just now';
+  } catch(e) { /* silent */ }
+}
+
+/* ── RENDER LISTS ────────────────────────────────────────────── */
+function renderLists() {
+  const upcoming = allReminders.filter(r => !r.is_sent && !r.is_deleted);
+  const sent     = allReminders.filter(r =>  r.is_sent && !r.is_deleted);
+
+  document.getElementById('count-upcoming').textContent = upcoming.length;
+  document.getElementById('count-sent').textContent     = sent.length;
+
+  document.getElementById('tab-upcoming-content').innerHTML = upcoming.length
+    ? upcoming.map(r => renderCard(r, 'upcoming')).join('')
+    : emptyState('No upcoming reminders yet', 'Add your first one above!');
+
+  document.getElementById('tab-sent-content').innerHTML = sent.length
+    ? sent.map(r => renderCard(r, 'sent')).join('')
+    : emptyState('No sent reminders', '');
+}
+
+function renderCard(r, type) {
+  const isDaily = r.recurrence === 'daily';
+  const iconClass = type === 'sent' ? 'sent' : isDaily ? 'daily-icon' : 'upcoming';
+  const iconSVG = type === 'sent'
+    ? `<svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M3 9l4 4 8-8" stroke="#22C55E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+    : isDaily
+      ? `<svg width="18" height="18" viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="7" stroke="#2563EB" stroke-width="1.4"/><path d="M9 5v4l2.5 2" stroke="#2563EB" stroke-width="1.4" stroke-linecap="round"/></svg>`
+      : `<svg width="18" height="18" viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="7" stroke="#7C3AED" stroke-width="1.4"/><path d="M9 5v4l2.5 2" stroke="#7C3AED" stroke-width="1.4" stroke-linecap="round"/></svg>`;
+
+  const tag = r.recurrence && r.recurrence !== 'none'
+    ? `<span class="rc-tag ${isDaily ? 'daily-tag' : ''}">${capitalize(r.recurrence)}</span>` : '';
+
+  const countdown = type === 'upcoming'
+    ? `<span class="rc-countdown"><svg width="11" height="11" viewBox="0 0 11 11" fill="none"><circle cx="5.5" cy="5.5" r="4.5" stroke="#7C3AED" stroke-width="1.1"/><path d="M5.5 3v2.5l1.5 1" stroke="#7C3AED" stroke-width="1.1" stroke-linecap="round"/></svg>${timeUntil(r.remind_at)}</span>` : '';
+
+  const dateStr = type === 'sent'
+    ? `Sent ${formatDate(new Date(r.sent_at || r.remind_at))}`
+    : formatDate(new Date(r.remind_at));
+
+  const desc = r.description && !r.description.startsWith('Daily reminder —')
+    ? `<div class="rc-desc">${escHtml(r.description)}</div>` : '';
+
+  const deleteBtn = type === 'upcoming'
+    ? `<button class="btn btn-danger btn-sm" onclick="onDelete('${r.id}')">× Delete</button>` : '';
+
+  return `
+  <div class="reminder-card" id="card-${r.id}">
+    <div class="rc-icon ${iconClass}">${iconSVG}</div>
+    <div class="rc-body">
+      <div class="rc-title">${escHtml(r.title)} ${tag}</div>
+      <div class="rc-meta">${dateStr}</div>
+      ${desc}
+      ${countdown}
+    </div>
+    <div class="rc-actions">${deleteBtn}</div>
+  </div>`;
+}
+
+function emptyState(title, sub) {
+  return `<div class="empty-state">
+    <svg class="es-icon" width="48" height="48" viewBox="0 0 48 48" fill="none">
+      <rect x="6" y="10" width="36" height="32" rx="6" stroke="#A78BFA" stroke-width="1.8"/>
+      <path d="M16 6v8M32 6v8M6 22h36" stroke="#A78BFA" stroke-width="1.8" stroke-linecap="round"/>
+    </svg>
+    <p><strong>${escHtml(title)}</strong></p>
+    ${sub ? `<p>${escHtml(sub)}</p>` : ''}
+  </div>`;
+}
+
+/* ── QUOTA BAR ───────────────────────────────────────────────── */
+function updateQuotaBar() {
+  const regular = allReminders.filter(r => !r.is_sent && !r.is_deleted && r.recurrence !== 'daily').length;
+  document.getElementById('pip1').classList.toggle('filled', regular >= 1);
+  document.getElementById('pip2').classList.toggle('filled', regular >= 2);
+  document.getElementById('quota-label').textContent = `${regular} / ${MAX_REGULAR} reminders used`;
+
+  // Disable add button if at cap
+  const addBtn = document.getElementById('add-btn');
+  if (regular >= MAX_REGULAR) {
+    addBtn.disabled = true;
+    document.getElementById('form-slot-info').textContent = '⚠ Limit reached — delete one first';
+  } else {
+    addBtn.disabled = false;
+    document.getElementById('form-slot-info').textContent = '';
+  }
+}
+
+/* ── DELETE ──────────────────────────────────────────────────── */
+async function onDelete(id) {
+  if (!confirm('Delete this reminder?')) return;
+  const card = document.getElementById(`card-${id}`);
+  if (card) card.classList.add('deleting');
+  try {
+    await apiDelete('/delete-reminder', { id, username: currentUser.username });
+    setTimeout(() => { if (card) card.remove(); }, 300);
+    allReminders = allReminders.filter(r => r.id !== id);
+    renderLists();
+    updateQuotaBar();
+    showToast('info', 'Reminder deleted.');
+  } catch(e) {
+    if (card) card.classList.remove('deleting');
+    showToast('error', 'Failed to delete.');
+  }
+}
+
+/* ── TABS ────────────────────────────────────────────────────── */
+function switchTab(tab) {
+  currentTab = tab;
+  document.getElementById('tab-upcoming-content').style.display = tab === 'upcoming' ? '' : 'none';
+  document.getElementById('tab-sent-content').style.display     = tab === 'sent'     ? '' : 'none';
+  document.getElementById('tab-upcoming').classList.toggle('active', tab === 'upcoming');
+  document.getElementById('tab-sent').classList.toggle('active',     tab === 'sent');
+}
+
+/* ── BROWSER NOTIFICATIONS ───────────────────────────────────── */
+function requestNotificationPermission() {
+  if ('Notification' in window && Notification.permission === 'default') {
+    Notification.requestPermission();
+  }
+}
+function checkBrowserNotifications() {
+  if (!currentUser || Notification.permission !== 'granted') return;
+  const now = Date.now();
+  allReminders.filter(r => !r.is_sent && !r.is_deleted).forEach(r => {
+    const diff = new Date(r.remind_at) - now;
+    if (diff >= 0 && diff < 60000) {
+      new Notification('⏰ ' + r.title, {
+        body: r.description || 'TeleRemind',
+        icon: '/icon.png'
+      });
+    }
+  });
+}
+
+/* ── API HELPERS ─────────────────────────────────────────────── */
+async function apiGet(path) {
+  const res = await fetch(WORKER_URL + path);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+async function apiPost(path, body) {
+  const res = await fetch(WORKER_URL + path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw Object.assign(new Error(err.error || 'Request failed'), { status: res.status, data: err });
+  }
+  return res.json();
+}
+async function apiDelete(path, body) {
+  const res = await fetch(WORKER_URL + path, {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
+/* ── UI HELPERS ──────────────────────────────────────────────── */
+function setLoadingBtn(btn, text) {
+  btn._orig = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = `<span class="spinner"></span>${text}`;
+}
+function resetBtn(btn, text) {
+  btn.disabled = false;
+  btn.innerHTML = btn._orig || text;
+}
+function showFieldError(el, msg) { el.textContent = msg; el.classList.add('show'); }
+function hideFieldError(el) { el.classList.remove('show'); }
+function escHtml(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function capitalize(s) { return s ? s[0].toUpperCase() + s.slice(1) : ''; }
+
+function formatDate(d) {
+  if (!d || isNaN(d)) return '';
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const target = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const diff = Math.round((target - today) / 86400000);
+  const timeStr = d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
+  if (diff === 0) return `Today, ${timeStr}`;
+  if (diff === 1) return `Tomorrow, ${timeStr}`;
+  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) + ', ' + timeStr;
+}
+function formatTime12(h, m) {
+  const ampm = h >= 12 ? 'PM' : 'AM';
+  const hr = h % 12 || 12;
+  return `${hr}:${String(m).padStart(2,'0')} ${ampm}`;
+}
+function timeUntil(iso) {
+  const diff = new Date(iso) - Date.now();
+  if (diff <= 0) return 'now';
+  const mins  = Math.floor(diff / 60000);
+  const hours = Math.floor(mins / 60);
+  const days  = Math.floor(hours / 24);
+  if (days >= 1)  return `in ${days} day${days>1?'s':''}`;
+  if (hours >= 1) return `in ${hours}h ${mins % 60}m`;
+  return `in ${mins} min${mins!==1?'s':''}`;
+}
+
+/* ── TOAST ───────────────────────────────────────────────────── */
+function showToast(type, msg) {
+  const icons = {
+    success: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8l3.5 3.5 6.5-7" stroke="#16A34A" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    error:   `<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 4l8 8M12 4l-8 8" stroke="#DC2626" stroke-width="1.7" stroke-linecap="round"/></svg>`,
+    info:    `<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.5" stroke="#7C3AED" stroke-width="1.4"/><path d="M8 7v5M8 5v.5" stroke="#7C3AED" stroke-width="1.6" stroke-linecap="round"/></svg>`
+  };
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `${icons[type]||''} <span>${escHtml(msg)}</span>`;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(() => {
+    el.classList.add('hiding');
+    setTimeout(() => el.remove(), 300);
+  }, 3500);
+}
+</script>
+</body>
+</html>
