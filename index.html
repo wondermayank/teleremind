@@ -1,289 +1,231 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TeleRemind — Dashboard</title>
+<title>TeleRemind Dashboard</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
-/* ── RESET ── */
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth}
+html,body{height:100%;font-family:'Inter',sans-serif;font-size:14px}
+body{background:#F4F2FB;color:#1a1a2e;overflow-x:hidden}
 
-/* ── BASE ── */
-body{
-  font-family:'Inter',sans-serif;
-  background:#EEF2FF;
-  min-height:100vh;
-  color:#1E1B4B;
-  overflow-x:hidden;
-}
-
-/* ── BACKGROUND ── */
-body::before{
-  content:'';
-  position:fixed;inset:0;z-index:-1;
-  background:
-    radial-gradient(ellipse 70% 50% at 0% 0%,rgba(99,102,241,0.15) 0%,transparent 60%),
-    radial-gradient(ellipse 50% 40% at 100% 0%,rgba(6,182,212,0.10) 0%,transparent 60%),
-    radial-gradient(ellipse 40% 40% at 50% 100%,rgba(139,92,246,0.10) 0%,transparent 60%),
-    #EEF2FF;
-}
+/* ── OUTER GLOW ── */
+body::before{content:'';position:fixed;inset:0;z-index:-1;
+  background:radial-gradient(ellipse 80% 60% at 50% -10%,rgba(236,72,153,0.13) 0%,transparent 60%),
+             radial-gradient(ellipse 40% 40% at 0% 50%,rgba(124,58,237,0.08) 0%,transparent 60%),
+             radial-gradient(ellipse 40% 40% at 100% 80%,rgba(6,182,212,0.07) 0%,transparent 60%),#F4F2FB;}
 
 /* ── NAV ── */
-nav{
-  position:sticky;top:0;z-index:100;
-  height:56px;
-  background:rgba(255,255,255,0.88);
-  backdrop-filter:blur(20px);
-  -webkit-backdrop-filter:blur(20px);
-  border-bottom:1px solid rgba(99,102,241,0.12);
-  display:flex;align-items:center;justify-content:space-between;
-  padding:0 24px;
-}
-.nav-logo{
-  display:flex;align-items:center;gap:9px;
-  font-size:1.05rem;font-weight:600;
-  color:#3730A3;text-decoration:none;
-  letter-spacing:-.01em;
-}
-.nav-logo-icon{
-  width:30px;height:30px;border-radius:8px;
-  background:#4F46E5;
-  display:flex;align-items:center;justify-content:center;
-}
-.nav-logo-icon svg{display:block}
-
-/* Status badge */
-.status-badge{
-  display:inline-flex;align-items:center;gap:6px;
-  padding:5px 13px;border-radius:99px;
-  font-size:.78rem;font-weight:500;
-  border:1px solid transparent;
-  transition:all .25s;
-}
-.status-badge .bdot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
-.status-badge.checking{background:rgba(234,179,8,0.10);border-color:rgba(234,179,8,0.3);color:#854D0E}
-.status-badge.checking .bdot{background:#EAB308;animation:pulse 1s infinite}
-.status-badge.connected{background:#EEF2FF;border-color:#C7D2FE;color:#3730A3}
-.status-badge.connected .bdot{background:#6366F1}
-.status-badge.disconnected{background:rgba(239,68,68,0.07);border-color:rgba(239,68,68,0.2);color:#991B1B}
-.status-badge.disconnected .bdot{background:#EF4444}
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
-
-/* ── TOAST ── */
-#toast-container{position:fixed;top:66px;right:16px;z-index:9999;display:flex;flex-direction:column;gap:8px}
-.toast{min-width:260px;max-width:340px;background:rgba(255,255,255,0.96);backdrop-filter:blur(16px);border-radius:12px;padding:11px 16px;display:flex;align-items:center;gap:10px;font-size:.84rem;font-weight:500;border:1px solid transparent;animation:toastIn .3s ease both}
-.toast.hiding{animation:toastOut .3s ease both}
-.toast.success{border-color:rgba(99,102,241,0.20);color:#3730A3}
-.toast.error{border-color:rgba(239,68,68,0.20);color:#991B1B}
-.toast.info{border-color:rgba(99,102,241,0.15);color:#4338CA}
-@keyframes toastIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:none}}
-@keyframes toastOut{to{opacity:0;transform:translateX(20px)}}
+nav{position:sticky;top:0;z-index:200;height:58px;background:rgba(255,255,255,0.95);
+  backdrop-filter:blur(20px);border-bottom:1px solid rgba(200,190,240,0.25);
+  display:flex;align-items:center;padding:0 28px;gap:16px;}
+.nav-brand{display:flex;align-items:center;gap:9px;font-size:1.05rem;font-weight:700;
+  background:linear-gradient(120deg,#7C3AED,#EC4899);-webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;white-space:nowrap;}
+.nav-brand svg{flex-shrink:0}
+.nav-tabs{display:flex;gap:4px;background:#F4F2FB;border-radius:10px;padding:4px;margin-left:24px;}
+.nav-tab{padding:5px 16px;border:none;border-radius:7px;font-family:'Inter',sans-serif;
+  font-size:.78rem;font-weight:500;cursor:pointer;transition:all .2s;background:transparent;color:#888;}
+.nav-tab.active{background:#fff;color:#7C3AED;box-shadow:0 2px 8px rgba(124,58,237,0.12);}
+.nav-right{margin-left:auto;display:flex;align-items:center;gap:10px;}
+.tg-chip{display:flex;align-items:center;gap:8px;background:#F4F2FB;border:1px solid rgba(124,58,237,0.15);
+  border-radius:99px;padding:5px 14px 5px 6px;font-size:.78rem;}
+.tg-avatar{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#7C3AED,#EC4899);
+  display:flex;align-items:center;justify-content:center;color:#fff;font-size:.70rem;font-weight:600;}
+.tg-dot{width:7px;height:7px;border-radius:50%;background:#10B981;margin-left:4px;}
+#tg-name{font-weight:500;color:#1a1a2e;}
+.notif-btn{display:flex;align-items:center;gap:6px;padding:7px 16px;border:none;border-radius:99px;
+  background:linear-gradient(120deg,#EC4899,#7C3AED);color:#fff;font-family:'Inter',sans-serif;
+  font-size:.78rem;font-weight:500;cursor:pointer;transition:all .2s;}
+.notif-btn:hover{opacity:.9;transform:translateY(-1px);}
+.btn-connect{padding:7px 18px;border:none;border-radius:99px;background:linear-gradient(120deg,#7C3AED,#EC4899);
+  color:#fff;font-family:'Inter',sans-serif;font-size:.78rem;font-weight:500;cursor:pointer;}
 
 /* ── MAIN ── */
-main{max-width:720px;margin:0 auto;padding:28px 16px 80px}
+main{max-width:1280px;margin:0 auto;padding:24px 24px 60px;}
 
 /* ── CONNECT SCREEN ── */
-#connect-screen{
-  max-width:460px;margin:0 auto;
-  background:rgba(255,255,255,0.85);
-  border:1px solid rgba(99,102,241,0.14);
-  border-radius:20px;
-  padding:40px 36px;
-  text-align:center;
-  animation:fadeUp .5s ease both;
-}
-#connect-screen .cs-icon{
-  width:64px;height:64px;border-radius:18px;
-  background:#4F46E5;
-  display:flex;align-items:center;justify-content:center;
-  margin:0 auto 22px;
-}
-#connect-screen h2{font-size:1.3rem;font-weight:600;margin-bottom:8px;color:#1E1B4B}
-#connect-screen p{font-size:.88rem;color:#6366F1;margin-bottom:24px}
-.input-wrap{position:relative;margin-bottom:6px}
-.input-wrap .prefix{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:#818CF8;font-weight:600;font-size:.95rem;pointer-events:none}
+#connect-screen{display:none;max-width:420px;margin:60px auto 0;text-align:center;
+  background:#fff;border-radius:20px;padding:40px 32px;
+  box-shadow:0 8px 40px rgba(124,58,237,0.10);}
+#connect-screen h2{font-size:1.3rem;font-weight:700;margin-bottom:8px;}
+#connect-screen p{color:#888;font-size:.88rem;margin-bottom:24px;}
+.connect-icon{width:64px;height:64px;border-radius:18px;background:linear-gradient(135deg,#7C3AED,#EC4899);
+  display:flex;align-items:center;justify-content:center;margin:0 auto 20px;}
+.inp-wrap{position:relative;margin-bottom:8px;}
+.inp-prefix{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:#A78BFA;font-weight:600;}
 input[type=text],input[type=datetime-local],input[type=time],textarea,select{
-  width:100%;padding:11px 13px 11px 32px;
-  border:1px solid #C7D2FE;border-radius:10px;
-  font-family:'Inter',sans-serif;font-size:.88rem;
-  background:#F5F3FF;color:#1E1B4B;outline:none;
-  transition:border-color .2s,box-shadow .2s;
-}
-input[type=text].np,input[type=datetime-local],input[type=time],textarea,select{padding-left:13px}
-input:focus,textarea:focus,select:focus{border-color:#6366F1;box-shadow:0 0 0 3px rgba(99,102,241,0.12)}
-.field-err{color:#DC2626;font-size:.76rem;margin-top:4px;display:none;text-align:left}
-.field-err.show{display:block}
-
-/* ── BUTTONS ── */
-.btn{
-  display:inline-flex;align-items:center;justify-content:center;gap:7px;
-  padding:10px 20px;border:none;border-radius:9px;
-  font-family:'Inter',sans-serif;font-size:.86rem;font-weight:500;
-  cursor:pointer;transition:all .2s;text-decoration:none;
-}
-.btn-indigo{background:#4F46E5;color:#fff}
-.btn-indigo:hover:not(:disabled){background:#4338CA;transform:translateY(-1px)}
-.btn-indigo:disabled{opacity:.5;cursor:not-allowed;transform:none}
-.btn-full{width:100%}
-.btn-ghost{background:rgba(99,102,241,0.08);border:1px solid #C7D2FE;color:#4338CA}
-.btn-ghost:hover{background:rgba(99,102,241,0.14)}
-.btn-sm{padding:5px 12px;font-size:.78rem}
-.btn-danger{background:rgba(239,68,68,0.07);border:1px solid rgba(239,68,68,0.2);color:#DC2626}
-.btn-danger:hover{background:rgba(239,68,68,0.13)}
-.spinner{width:15px;height:15px;border-radius:50%;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;animation:spin .6s linear infinite;flex-shrink:0}
-.spinner.dark{border-color:rgba(99,102,241,.2);border-top-color:#4F46E5}
+  width:100%;padding:10px 12px 10px 30px;border:1.5px solid #E0DAFF;border-radius:10px;
+  font-family:'Inter',sans-serif;font-size:.86rem;background:#FAFAFE;color:#1a1a2e;outline:none;
+  transition:border-color .2s,box-shadow .2s;}
+input.npl,input[type=datetime-local],input[type=time],textarea,select{padding-left:12px;}
+input:focus,textarea:focus,select:focus{border-color:#7C3AED;box-shadow:0 0 0 3px rgba(124,58,237,0.10);}
+.field-err{color:#EF4444;font-size:.74rem;margin-top:3px;display:none;text-align:left;}
+.field-err.show{display:block;}
+.btn-full-grad{width:100%;padding:11px;border:none;border-radius:10px;
+  background:linear-gradient(120deg,#7C3AED,#EC4899);color:#fff;
+  font-family:'Inter',sans-serif;font-size:.88rem;font-weight:600;cursor:pointer;
+  transition:opacity .2s,transform .2s;}
+.btn-full-grad:hover:not(:disabled){opacity:.92;transform:translateY(-1px);}
+.btn-full-grad:disabled{opacity:.5;cursor:not-allowed;}
+.spinner{width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,.3);
+  border-top-color:#fff;animation:spin .6s linear infinite;display:inline-block;vertical-align:middle;margin-right:6px;}
 @keyframes spin{to{transform:rotate(360deg)}}
 
 /* ── DASHBOARD ── */
-#dashboard{display:none;animation:fadeUp .4s ease both}
-@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+#dashboard{display:none;}
 
-/* User banner */
-.user-banner{
-  display:flex;align-items:center;gap:14px;
-  background:rgba(255,255,255,0.80);
-  border:1px solid rgba(99,102,241,0.13);
-  border-radius:16px;
-  padding:14px 18px;
-  margin-bottom:16px;
-}
-.user-avatar{
-  width:42px;height:42px;border-radius:12px;
-  background:#EEF2FF;border:1px solid #C7D2FE;
-  display:flex;align-items:center;justify-content:center;
-  font-weight:600;font-size:1rem;color:#4F46E5;flex-shrink:0;
-}
-.user-name{font-weight:600;font-size:.95rem;color:#1E1B4B}
-.user-sub{font-size:.78rem;color:#818CF8;margin-top:1px}
-.user-banner .ml-auto{margin-left:auto}
+/* ── ROW 1: 4 STAT CARDS ── */
+.stat-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px;}
+.stat-card{border-radius:16px;padding:18px 20px;color:#fff;position:relative;overflow:hidden;min-height:120px;}
+.stat-card::after{content:'';position:absolute;bottom:-20px;right:-20px;width:90px;height:90px;
+  border-radius:50%;background:rgba(255,255,255,0.10);}
+.stat-card::before{content:'';position:absolute;top:-15px;right:20px;width:50px;height:50px;
+  border-radius:50%;background:rgba(255,255,255,0.08);}
+.sc-purple{background:linear-gradient(135deg,#7C3AED 0%,#9333EA 100%);}
+.sc-pink{background:linear-gradient(135deg,#EC4899 0%,#F43F5E 100%);}
+.sc-cyan{background:linear-gradient(135deg,#06B6D4 0%,#0891B2 100%);}
+.sc-orange{background:linear-gradient(135deg,#F59E0B 0%,#F97316 100%);}
+.sc-label{font-size:.72rem;font-weight:500;opacity:.85;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;}
+.sc-val{font-size:1.65rem;font-weight:700;line-height:1;margin-bottom:4px;}
+.sc-sub{font-size:.74rem;opacity:.80;}
+.sc-mini-bars{display:flex;align-items:flex-end;gap:3px;margin-top:10px;height:28px;}
+.sc-bar{flex:1;border-radius:3px 3px 0 0;background:rgba(255,255,255,0.35);min-height:4px;transition:height .3s;}
+.sc-countdown{font-size:1.1rem;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.02em;}
+.sc-wave{margin-top:8px;opacity:.6;}
 
-/* ── BENTO GRID ── */
-.bento{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:14px}
-.tile{
-  background:rgba(255,255,255,0.82);
-  border:1px solid rgba(99,102,241,0.12);
-  border-radius:16px;
-  padding:16px 18px;
-  transition:border-color .2s;
-}
-.tile:hover{border-color:rgba(99,102,241,0.28)}
-.tile.span2{grid-column:span 2}
-.tile.span3{grid-column:span 3}
-.tile-label{font-size:.70rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#818CF8;margin-bottom:8px}
-.tile-val{font-size:1.9rem;font-weight:600;color:#3730A3;line-height:1}
-.tile-sub{font-size:.76rem;color:#A5B4FC;margin-top:5px}
+/* ── ROW 2: CHARTS ── */
+.charts-row{display:grid;grid-template-columns:3fr 2fr;gap:16px;margin-bottom:20px;}
+.chart-card{background:#fff;border-radius:16px;padding:20px 22px;box-shadow:0 2px 16px rgba(124,58,237,0.06);}
+.chart-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.chart-title{font-size:.90rem;font-weight:700;color:#1a1a2e;}
+.chart-legend{display:flex;gap:14px;}
+.leg-item{display:flex;align-items:center;gap:5px;font-size:.72rem;color:#888;}
+.leg-dot{width:8px;height:8px;border-radius:50%;}
+.chart-tabs{display:flex;gap:4px;}
+.chart-tab{padding:4px 11px;border:none;border-radius:6px;font-family:'Inter',sans-serif;
+  font-size:.72rem;cursor:pointer;background:#F4F2FB;color:#888;transition:all .2s;}
+.chart-tab.active{background:#7C3AED;color:#fff;}
+.donut-center{text-align:center;margin-top:10px;}
+.donut-stats{display:flex;justify-content:center;gap:20px;margin-top:14px;}
+.donut-stat{text-align:center;}
+.donut-stat-val{font-size:1.3rem;font-weight:700;}
+.donut-stat-lbl{font-size:.70rem;color:#888;margin-top:2px;}
+.purple-txt{color:#7C3AED;}
+.pink-txt{color:#EC4899;}
+.green-txt{color:#10B981;}
 
-/* Quota pips */
-.quota-pips{display:flex;gap:5px;margin-top:10px}
-.qpip{height:6px;flex:1;border-radius:99px;background:#E0E7FF;transition:background .3s}
-.qpip.on{background:#6366F1}
-.qpip.daily-pip.on{background:#06B6D4}
+/* ── ROW 3: TABLE + ADD FORM ── */
+.bottom-row{display:grid;grid-template-columns:3fr 2fr;gap:16px;}
+.table-card{background:#fff;border-radius:16px;padding:20px 22px;box-shadow:0 2px 16px rgba(124,58,237,0.06);}
+.section-title{font-size:.90rem;font-weight:700;color:#1a1a2e;margin-bottom:14px;}
+.reminders-table{width:100%;border-collapse:collapse;}
+.reminders-table th{font-size:.70rem;font-weight:600;color:#aaa;text-transform:uppercase;letter-spacing:.05em;
+  padding:6px 10px;border-bottom:1.5px solid #F0ECFF;text-align:left;}
+.reminders-table td{padding:9px 10px;border-bottom:1px solid #F7F5FF;font-size:.82rem;vertical-align:middle;}
+.reminders-table tr:last-child td{border-bottom:none;}
+.reminders-table tr:hover td{background:#FAFAFE;}
+.status-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:99px;
+  font-size:.70rem;font-weight:600;}
+.st-active{background:#D1FAE5;color:#065F46;}
+.st-daily{background:#EDE9FE;color:#5B21B6;}
+.st-weekly{background:#FEF3C7;color:#92400E;}
+.st-monthly{background:#DBEAFE;color:#1E40AF;}
+.st-overdue{background:#FEE2E2;color:#991B1B;}
+.cancel-btn{padding:3px 10px;border:none;border-radius:99px;background:#FEE2E2;color:#DC2626;
+  font-size:.70rem;font-weight:600;cursor:pointer;transition:background .2s;}
+.cancel-btn:hover{background:#FECACA;}
+.empty-row td{text-align:center;color:#bbb;padding:24px;font-size:.82rem;}
 
-/* Sync line */
-#sync-line{font-size:.72rem;color:#A5B4FC;text-align:right;margin-bottom:10px}
+/* ── ADD REMINDER CARD (colorful side panel) ── */
+.add-card{border-radius:16px;padding:22px;
+  background:linear-gradient(145deg,#7C3AED 0%,#A855F7 40%,#EC4899 100%);
+  color:#fff;position:relative;overflow:hidden;}
+.add-card::before{content:'';position:absolute;top:-30px;right:-30px;width:120px;height:120px;
+  border-radius:50%;background:rgba(255,255,255,0.08);}
+.add-card::after{content:'';position:absolute;bottom:-20px;left:-20px;width:80px;height:80px;
+  border-radius:50%;background:rgba(255,255,255,0.06);}
+.add-card-title{font-size:.95rem;font-weight:700;margin-bottom:16px;position:relative;z-index:1;}
+.add-label{font-size:.72rem;font-weight:500;opacity:.85;margin-bottom:4px;display:block;}
+.add-input{width:100%;padding:9px 12px;border:1.5px solid rgba(255,255,255,0.25);border-radius:9px;
+  background:rgba(255,255,255,0.15);color:#fff;font-family:'Inter',sans-serif;font-size:.82rem;
+  outline:none;margin-bottom:10px;position:relative;z-index:1;transition:border-color .2s;}
+.add-input::placeholder{color:rgba(255,255,255,0.55);}
+.add-input:focus{border-color:rgba(255,255,255,0.55);background:rgba(255,255,255,0.20);}
+.add-input option{color:#1a1a2e;background:#fff;}
+.add-toggle-row{display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:10px;position:relative;z-index:1;}
+.add-toggle-lbl{font-size:.78rem;opacity:.90;}
+.toggle{width:36px;height:20px;border-radius:99px;background:rgba(255,255,255,0.25);
+  cursor:pointer;position:relative;transition:background .2s;border:none;flex-shrink:0;}
+.toggle.on{background:rgba(255,255,255,0.55);}
+.toggle-knob{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;
+  background:#fff;transition:transform .2s;box-shadow:0 1px 4px rgba(0,0,0,0.2);}
+.toggle.on .toggle-knob{transform:translateX(16px);}
+.add-submit{width:100%;padding:11px;border:none;border-radius:10px;
+  background:#fff;color:#7C3AED;font-family:'Inter',sans-serif;font-size:.88rem;
+  font-weight:700;cursor:pointer;position:relative;z-index:1;transition:all .2s;}
+.add-submit:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 4px 16px rgba(0,0,0,0.15);}
+.add-submit:disabled{opacity:.6;cursor:not-allowed;}
+.slot-warn{font-size:.72rem;opacity:.80;text-align:center;margin-top:6px;position:relative;z-index:1;display:none;}
+.add-field-err{color:rgba(255,200,200,1);font-size:.72rem;margin-top:-8px;margin-bottom:6px;display:none;}
+.add-field-err.show{display:block;}
 
-/* ── REMINDER CARDS IN TILE ── */
-.reminder-list{display:flex;flex-direction:column;gap:0}
-.rc{
-  display:flex;align-items:center;gap:10px;
-  padding:9px 0;
-  border-bottom:1px solid #EEF2FF;
-  animation:fadeUp .3s ease both;
-  transition:opacity .3s,transform .3s;
-}
-.rc:last-child{border-bottom:none}
-.rc.deleting{opacity:0;transform:translateX(10px)}
-.rc-pip{width:8px;height:8px;border-radius:50%;background:#6366F1;flex-shrink:0}
-.rc-pip.daily{background:#06B6D4}
-.rc-title{font-size:.84rem;font-weight:500;color:#1E1B4B;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rc-time{font-size:.74rem;color:#818CF8;white-space:nowrap;margin-right:6px}
-.rc-del{font-size:1rem;color:#C7D2FE;cursor:pointer;line-height:1;padding:2px 4px;border-radius:4px;transition:color .2s,background .2s}
-.rc-del:hover{color:#DC2626;background:rgba(239,68,68,0.08)}
-.rc-tag{display:inline-flex;font-size:.68rem;font-weight:500;padding:1px 7px;border-radius:99px;background:#EEF2FF;color:#6366F1;margin-left:4px}
-.rc-tag.daily-tag{background:#ECFEFF;color:#0E7490}
+/* ── NOTIFICATION MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(30,20,60,0.45);z-index:500;
+  display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px);}
+.modal-overlay.open{display:flex;}
+.modal{background:#fff;border-radius:20px;padding:28px 30px;width:420px;max-width:95vw;
+  box-shadow:0 20px 60px rgba(124,58,237,0.18);animation:modalIn .25s ease both;}
+@keyframes modalIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+.modal-title{font-size:1rem;font-weight:700;margin-bottom:18px;display:flex;align-items:center;gap:8px;}
+.modal-label{font-size:.78rem;font-weight:500;color:#555;margin-bottom:5px;display:block;}
+.modal-input{width:100%;padding:9px 12px;border:1.5px solid #E0DAFF;border-radius:9px;
+  font-family:'Inter',sans-serif;font-size:.84rem;outline:none;margin-bottom:12px;
+  background:#FAFAFE;color:#1a1a2e;}
+.modal-input:focus{border-color:#7C3AED;}
+textarea.modal-input{min-height:72px;resize:vertical;}
+.modal-checks{display:flex;gap:16px;margin-bottom:18px;}
+.modal-check{display:flex;align-items:center;gap:6px;font-size:.80rem;color:#444;cursor:pointer;}
+.modal-check input{accent-color:#7C3AED;width:15px;height:15px;}
+.modal-btns{display:flex;gap:10px;}
+.btn-modal-send{flex:1;padding:10px;border:none;border-radius:10px;
+  background:linear-gradient(120deg,#7C3AED,#EC4899);color:#fff;
+  font-family:'Inter',sans-serif;font-size:.86rem;font-weight:600;cursor:pointer;}
+.btn-modal-cancel{padding:10px 18px;border:1.5px solid #E0DAFF;border-radius:10px;
+  background:#fff;color:#888;font-family:'Inter',sans-serif;font-size:.86rem;cursor:pointer;}
 
-/* Sent tab */
-.rc-sent .rc-pip{background:#A5B4FC}
-.rc-sent .rc-title{color:#818CF8}
-.rc-sent .rc-time{color:#C7D2FE}
+/* ── TOAST ── */
+#toast-container{position:fixed;top:68px;right:18px;z-index:9999;display:flex;flex-direction:column;gap:8px;}
+.toast{min-width:260px;max-width:340px;background:#fff;border-radius:12px;padding:11px 16px;
+  display:flex;align-items:center;gap:10px;font-size:.82rem;font-weight:500;
+  box-shadow:0 8px 24px rgba(124,58,237,0.12);border:1px solid transparent;
+  animation:toastIn .3s ease both;}
+.toast.hiding{animation:toastOut .3s ease both forwards;}
+.toast.success{border-color:rgba(16,185,129,0.2);color:#065F46;}
+.toast.error{border-color:rgba(239,68,68,0.2);color:#991B1B;}
+.toast.info{border-color:rgba(124,58,237,0.15);color:#5B21B6;}
+@keyframes toastIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:none}}
+@keyframes toastOut{to{opacity:0;transform:translateX(20px)}}
 
-/* Empty */
-.empty{text-align:center;padding:20px 0;color:#A5B4FC;font-size:.82rem}
-
-/* ── TABS ── */
-.tabs{display:flex;gap:4px;margin-bottom:12px}
-.tab-btn{
-  padding:6px 14px;border:none;border-radius:99px;
-  font-family:'Inter',sans-serif;font-size:.80rem;font-weight:500;
-  cursor:pointer;transition:all .2s;
-  background:transparent;color:#818CF8;
-}
-.tab-btn.active{background:#EEF2FF;color:#4338CA}
-.tab-count{
-  display:inline-flex;align-items:center;justify-content:center;
-  width:17px;height:17px;border-radius:50%;
-  font-size:.68rem;font-weight:600;
-  background:rgba(99,102,241,0.12);color:#4338CA;
-  margin-left:4px;vertical-align:middle;
-}
-
-/* ── ADD FORM TILE ── */
-.form-row{display:grid;gap:10px;margin-bottom:10px}
-.form-row.two{grid-template-columns:1fr 1fr}
-.form-label{display:block;font-size:.75rem;font-weight:500;color:#818CF8;margin-bottom:4px}
-select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='7' viewBox='0 0 10 7'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%236366F1' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;cursor:pointer}
-textarea{resize:vertical;min-height:60px}
-
-/* ── DAILY TILE ── */
-.daily-tile{
-  background:rgba(236,254,255,0.70);
-  border:1px solid rgba(6,182,212,0.25);
-  border-radius:16px;
-  padding:16px 18px;
-  margin-bottom:14px;
-}
-.daily-tile-header{display:flex;align-items:center;gap:8px;margin-bottom:10px}
-.daily-icon{
-  width:34px;height:34px;border-radius:10px;
-  background:#CFFAFE;border:1px solid #A5F3FC;
-  display:flex;align-items:center;justify-content:center;flex-shrink:0;
-}
-.daily-title-text{font-size:.88rem;font-weight:600;color:#164E63}
-.daily-sub-text{font-size:.76rem;color:#0891B2;margin-top:1px}
-.daily-badge{
-  display:inline-flex;align-items:center;gap:5px;
-  font-size:.72rem;font-weight:600;
-  background:#CFFAFE;color:#0E7490;
-  padding:3px 10px;border-radius:99px;
-  border:1px solid #A5F3FC;
-  margin-left:auto;
-}
-.daily-set-box{display:flex;align-items:center;gap:12px}
-.daily-days-bar{
-  flex:1;height:5px;border-radius:99px;background:#E0F2F1;overflow:hidden;
-}
-.daily-days-fill{height:100%;background:#06B6D4;border-radius:99px;transition:width .5s ease}
-
-/* ── FOOTER ── */
-footer{
-  text-align:center;padding:20px 16px;
-  font-size:.76rem;color:#A5B4FC;
-  border-top:1px solid rgba(99,102,241,0.10);
-  display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;
-}
-footer a{color:#818CF8;text-decoration:none}
-footer a:hover{color:#4F46E5}
+/* ── NOTIF PERMISSION BANNER ── */
+#notif-banner{display:none;background:linear-gradient(120deg,#EDE9FE,#FCE7F3);
+  border:1px solid rgba(124,58,237,0.15);border-radius:12px;padding:12px 18px;
+  margin-bottom:18px;display:none;align-items:center;gap:12px;font-size:.82rem;}
+#notif-banner button{padding:5px 14px;border:none;border-radius:99px;background:#7C3AED;
+  color:#fff;font-size:.76rem;font-weight:600;cursor:pointer;white-space:nowrap;}
 
 /* ── RESPONSIVE ── */
-@media(max-width:500px){
-  .bento{grid-template-columns:1fr 1fr}
-  .tile.span3{grid-column:span 2}
-  .form-row.two{grid-template-columns:1fr}
-  nav{padding:0 14px}
-  main{padding:18px 12px 60px}
+@media(max-width:900px){
+  .stat-cards{grid-template-columns:1fr 1fr;}
+  .charts-row,.bottom-row{grid-template-columns:1fr;}
+  nav{padding:0 14px;gap:8px;}
+  .nav-tabs{display:none;}
+  main{padding:16px 14px 60px;}
 }
 </style>
 </head>
@@ -291,265 +233,283 @@ footer a:hover{color:#4F46E5}
 
 <!-- NAV -->
 <nav>
-  <a class="nav-logo" href="#">
-    <div class="nav-logo-icon">
-      <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-        <path d="M9 2v1M9 15v1M2 9H3M15 9h1M3.9 3.9l.7.7M13.4 13.4l.7.7M3.9 14.1l.7-.7M13.4 4.6l.7-.7" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/>
-        <circle cx="9" cy="9" r="3" stroke="#fff" stroke-width="1.3"/>
-      </svg>
-    </div>
+  <div class="nav-brand">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+      <rect width="24" height="24" rx="7" fill="url(#ng)"/>
+      <path d="M7 12l3.5 3.5 6.5-7" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <defs><linearGradient id="ng" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse">
+        <stop stop-color="#7C3AED"/><stop offset="1" stop-color="#EC4899"/>
+      </linearGradient></defs>
+    </svg>
     TeleRemind
-  </a>
-  <div id="status-badge" class="status-badge checking">
-    <span class="bdot"></span>
-    <span id="badge-text">Checking...</span>
+  </div>
+
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="switchPeriod('daily',this)">DAILY</button>
+    <button class="nav-tab" onclick="switchPeriod('weekly',this)">WEEKLY</button>
+    <button class="nav-tab" onclick="switchPeriod('monthly',this)">MONTHLY</button>
+  </div>
+
+  <div class="nav-right">
+    <!-- Connected chip (hidden until connected) -->
+    <div class="tg-chip" id="tg-chip" style="display:none">
+      <div class="tg-avatar" id="tg-avatar">W</div>
+      <span id="tg-name">@wondermayank</span>
+      <div class="tg-dot"></div>
+    </div>
+
+    <!-- Send notification button -->
+    <button class="notif-btn" id="notif-btn" onclick="openNotifModal()" style="display:none">
+      <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M6.5 1.5a4 4 0 0 1 4 4c0 2-.5 3-1 4H3.5c-.5-1-1-2-1-4a4 4 0 0 1 4-4zM5.5 9.5h2M6.5 1V.5" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/></svg>
+      Send Notification
+    </button>
+
+    <!-- Connect button (shown when not connected) -->
+    <button class="btn-connect" id="nav-connect-btn" onclick="showConnect()">Connect Telegram</button>
   </div>
 </nav>
 
+<!-- TOAST -->
 <div id="toast-container"></div>
+
+<!-- NOTIFICATION MODAL -->
+<div class="modal-overlay" id="notif-modal">
+  <div class="modal">
+    <div class="modal-title">
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M9 2a5 5 0 0 1 5 5c0 2.5-.6 4-1.3 5H5.3C4.6 11 4 9.5 4 7a5 5 0 0 1 5-5zM7 12h4M9 2V1.5" stroke="#7C3AED" stroke-width="1.4" stroke-linecap="round"/></svg>
+      Send Notification
+    </div>
+    <label class="modal-label">Title</label>
+    <input type="text" class="modal-input" id="notif-title" placeholder="Notification title">
+    <label class="modal-label">Message</label>
+    <textarea class="modal-input" id="notif-msg" placeholder="Write your message..."></textarea>
+    <div class="modal-checks">
+      <label class="modal-check"><input type="checkbox" id="notif-browser" checked> Browser popup</label>
+      <label class="modal-check"><input type="checkbox" id="notif-telegram" checked> Telegram message</label>
+    </div>
+    <div class="modal-btns">
+      <button class="btn-modal-cancel" onclick="closeNotifModal()">Cancel</button>
+      <button class="btn-modal-send" onclick="sendNotification()">
+        <svg width="13" height="13" viewBox="0 0 13 13" fill="none" style="vertical-align:middle;margin-right:5px"><path d="M11.5 1.5L1 5.5l4 1.5 1.5 4L11.5 1.5z" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/></svg>
+        Send Now
+      </button>
+    </div>
+  </div>
+</div>
 
 <main>
 
-  <!-- ── CONNECT SCREEN ── -->
-  <div id="connect-screen" style="display:none">
-    <div class="cs-icon">
-      <svg width="32" height="28" viewBox="0 0 32 28" fill="none">
-        <path d="M29.5 1L1 12.5l8.5 3 3.5 10 5-6.5 7.5 5.5L29.5 1z" fill="#fff" opacity=".9"/>
-      </svg>
+<!-- NOTIFICATION PERMISSION BANNER -->
+<div id="notif-banner">
+  <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2a4.5 4.5 0 0 1 4.5 4.5c0 2.3-.6 3.7-1.2 4.5H4.7c-.6-.8-1.2-2.2-1.2-4.5A4.5 4.5 0 0 1 8 2zM6.5 11h3M8 2V1.5" stroke="#7C3AED" stroke-width="1.3" stroke-linecap="round"/></svg>
+  <span>Enable browser notifications to get reminders even when the tab is open.</span>
+  <button onclick="requestNotifPermission()">Enable</button>
+  <button onclick="document.getElementById('notif-banner').style.display='none'" style="background:transparent;color:#888;border:1px solid #ddd;margin-left:4px">Dismiss</button>
+</div>
+
+<!-- ── CONNECT SCREEN ── -->
+<div id="connect-screen" style="display:none">
+  <div class="connect-icon">
+    <svg width="30" height="26" viewBox="0 0 30 26" fill="none">
+      <path d="M28 1L1 11.5l8 3 3 9 4.5-6 7 5L28 1z" fill="#fff" opacity=".9"/>
+    </svg>
+  </div>
+  <h2>Connect Telegram</h2>
+  <p>Enter your Telegram username to start.<br>Up to 2 reminders + 1 daily series.</p>
+  <div class="inp-wrap">
+    <span class="inp-prefix">@</span>
+    <input type="text" id="username-input" placeholder="your_telegram_username" autocomplete="off" autocapitalize="off" spellcheck="false">
+  </div>
+  <div class="field-err" id="username-error"></div>
+  <br>
+  <button class="btn-full-grad" id="connect-btn" onclick="onConnect()">Check Connection</button>
+  <div style="margin-top:14px;font-size:.78rem;color:#aaa;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap">
+    First time? Open
+    <a href="https://t.me/Reminder_tiny_bot" target="_blank" style="color:#7C3AED;font-weight:600">@Reminder_tiny_bot</a>
+    → send /start
+  </div>
+</div>
+
+<!-- ── DASHBOARD ── -->
+<div id="dashboard">
+
+  <!-- ROW 1: STAT CARDS -->
+  <div class="stat-cards">
+    <!-- Monthly -->
+    <div class="stat-card sc-purple">
+      <div class="sc-label">Monthly Reminders</div>
+      <div class="sc-val" id="sc-monthly">0</div>
+      <div class="sc-sub">set this month</div>
+      <div class="sc-mini-bars" id="monthly-bars"></div>
     </div>
-    <h2>Connect Telegram</h2>
-    <p>Enter your username to start managing reminders.<br>Up to 2 reminders + 1 daily.</p>
-    <div class="input-wrap">
-      <span class="prefix">@</span>
-      <input type="text" id="username-input" placeholder="your_telegram_username" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <!-- Weekly -->
+    <div class="stat-card sc-pink">
+      <div class="sc-label">Weekly Reminders</div>
+      <div class="sc-val" id="sc-weekly">0</div>
+      <div class="sc-sub">set this week</div>
+      <div class="sc-mini-bars" id="weekly-bars"></div>
     </div>
-    <div class="field-err" id="username-error"></div>
-    <br>
-    <button class="btn btn-indigo btn-full" id="connect-btn" onclick="onConnect()">
-      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7h10M8 3l4 4-4 4" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      Check Connection
-    </button>
-    <div style="margin-top:14px;font-size:.80rem;color:#818CF8;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap">
-      First time?
-      <a class="btn btn-ghost btn-sm" href="https://t.me/Reminder_tiny_bot" target="_blank">
-        Open @Reminder_tiny_bot
-        <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2 8L8 2M8 2H4M8 2v4" stroke="#4338CA" stroke-width="1.4" stroke-linecap="round"/></svg>
-      </a>
-      → send /start
+    <!-- Daily #1 -->
+    <div class="stat-card sc-cyan">
+      <div class="sc-label">Daily Reminder #1</div>
+      <div class="sc-val" id="sc-daily1-title" style="font-size:.88rem;margin-bottom:4px">Not set</div>
+      <div class="sc-countdown" id="sc-daily1-countdown">—</div>
+      <div class="sc-sub" id="sc-daily1-sub">Set a daily reminder</div>
+    </div>
+    <!-- Daily #2 / next reminder -->
+    <div class="stat-card sc-orange">
+      <div class="sc-label">Next Reminder</div>
+      <div class="sc-val" id="sc-next-title" style="font-size:.88rem;margin-bottom:4px">—</div>
+      <div class="sc-countdown" id="sc-next-countdown">—</div>
+      <div class="sc-sub" id="sc-next-sub">No upcoming</div>
     </div>
   </div>
 
-  <!-- ── DASHBOARD ── -->
-  <div id="dashboard">
-
-    <!-- User banner -->
-    <div class="user-banner">
-      <div class="user-avatar" id="user-avatar">W</div>
-      <div>
-        <div class="user-name" id="user-name">Hello, Wondermayank!</div>
-        <div class="user-sub">@<span id="user-username">wondermayank</span> · Telegram connected</div>
+  <!-- ROW 2: CHARTS -->
+  <div class="charts-row">
+    <!-- Area chart -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <div class="chart-title">Reminder Activity</div>
+        <div class="chart-legend">
+          <div class="leg-item"><div class="leg-dot" style="background:#7C3AED"></div>Completed</div>
+          <div class="leg-item"><div class="leg-dot" style="background:#EC4899"></div>Missed</div>
+        </div>
+        <div class="chart-tabs">
+          <button class="chart-tab active" onclick="switchChart('week',this)">Week</button>
+          <button class="chart-tab" onclick="switchChart('month',this)">Month</button>
+        </div>
       </div>
-      <div class="ml-auto" style="display:flex;gap:8px;align-items:center">
-        <span id="sync-line" style="font-size:.72rem;color:#A5B4FC"></span>
-        <button class="btn btn-ghost btn-sm" onclick="refreshReminders()" title="Refresh">
-          <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M11 6.5A4.5 4.5 0 1 1 8 2.3M11 2v4H7" stroke="#4338CA" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
-        <button class="btn btn-ghost btn-sm" onclick="onDisconnect()">Disconnect</button>
+      <canvas id="area-chart" height="120"></canvas>
+    </div>
+    <!-- Donut chart -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <div class="chart-title">Completion Rate</div>
+      </div>
+      <div style="max-width:180px;margin:0 auto">
+        <canvas id="donut-chart"></canvas>
+      </div>
+      <div class="donut-stats">
+        <div class="donut-stat"><div class="donut-stat-val green-txt" id="d-complete">0</div><div class="donut-stat-lbl">Completed</div></div>
+        <div class="donut-stat"><div class="donut-stat-val purple-txt" id="d-pending">0</div><div class="donut-stat-lbl">Pending</div></div>
+        <div class="donut-stat"><div class="donut-stat-val pink-txt" id="d-missed">0</div><div class="donut-stat-lbl">Missed</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROW 3: TABLE + ADD FORM -->
+  <div class="bottom-row">
+    <!-- Active reminders table -->
+    <div class="table-card">
+      <div class="section-title">Active Reminders</div>
+      <div style="overflow-x:auto">
+        <table class="reminders-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Title</th>
+              <th>Time</th>
+              <th>Repeat</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="reminders-tbody">
+            <tr class="empty-row"><td colspan="6">Loading reminders...</td></tr>
+          </tbody>
+        </table>
       </div>
     </div>
 
-    <!-- Bento stats row -->
-    <div class="bento" id="stats-bento">
-      <div class="tile">
-        <div class="tile-label">Reminders</div>
-        <div class="tile-val" id="stat-regular">0/2</div>
-        <div class="tile-sub">active slots</div>
-        <div class="quota-pips">
-          <div class="qpip" id="qp1"></div>
-          <div class="qpip" id="qp2"></div>
-          <div class="qpip daily-pip" id="qp-daily"></div>
-        </div>
-      </div>
-      <div class="tile">
-        <div class="tile-label">Daily series</div>
-        <div class="tile-val" id="stat-daily-days">—</div>
-        <div class="tile-sub" id="stat-daily-sub">not set</div>
-      </div>
-      <div class="tile">
-        <div class="tile-label">Total sent</div>
-        <div class="tile-val" id="stat-sent">0</div>
-        <div class="tile-sub">all time</div>
-      </div>
-    </div>
-
-    <!-- Reminders list tile -->
-    <div class="tile span3" style="margin-bottom:14px;grid-column:unset">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:2px">
-        <div class="tabs">
-          <button class="tab-btn active" id="tab-up" onclick="switchTab('upcoming')">
-            Upcoming <span class="tab-count" id="cnt-up">0</span>
-          </button>
-          <button class="tab-btn" id="tab-sent" onclick="switchTab('sent')">
-            Sent <span class="tab-count" id="cnt-sent">0</span>
-          </button>
-        </div>
-      </div>
-      <div class="reminder-list" id="list-upcoming"></div>
-      <div class="reminder-list" id="list-sent" style="display:none"></div>
-    </div>
-
-    <!-- Daily reminder tile -->
-    <div class="daily-tile" id="daily-section">
-      <div class="daily-tile-header">
-        <div class="daily-icon">
-          <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-            <circle cx="9" cy="9" r="7" stroke="#0E7490" stroke-width="1.4"/>
-            <path d="M9 5v4l2.5 2" stroke="#0E7490" stroke-width="1.4" stroke-linecap="round"/>
-          </svg>
-        </div>
-        <div>
-          <div class="daily-title-text">Daily Reminder</div>
-          <div class="daily-sub-text">Set once — fires every day for 30 days</div>
-        </div>
-        <div class="daily-badge">
-          <svg width="9" height="9" viewBox="0 0 9 9" fill="none"><circle cx="4.5" cy="4.5" r="4" stroke="#0E7490" stroke-width="1"/><path d="M4.5 2.5v2l1.2 1.2" stroke="#0E7490" stroke-width="1" stroke-linecap="round"/></svg>
-          30-day series
-        </div>
+    <!-- Add reminder (colorful side panel) -->
+    <div class="add-card">
+      <div class="add-card-title">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="vertical-align:middle;margin-right:6px" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+        New Reminder
+        <span id="slot-warn" style="font-size:.72rem;opacity:.80;margin-left:8px;display:none">⚠ Slots full</span>
       </div>
 
-      <!-- Daily form (when not set) -->
-      <div id="daily-form">
-        <div class="form-row two">
-          <div>
-            <label class="form-label">Title</label>
-            <input type="text" id="d-title" class="np" placeholder="e.g. Take medicine" maxlength="60">
-            <div class="field-err" id="d-title-err">Please enter a title.</div>
-          </div>
-          <div>
-            <label class="form-label">Time every day</label>
-            <input type="time" id="d-time" class="np">
-            <div class="field-err" id="d-time-err">Please choose a time.</div>
-          </div>
-        </div>
-        <button class="btn btn-full" id="daily-add-btn" onclick="onAddDailyReminder()"
-          style="background:#0E7490;color:#fff;font-size:.84rem">
-          <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M6.5 2v9M2 6.5h9" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>
-          Set Daily Reminder (30 Days)
-        </button>
-      </div>
+      <label class="add-label">Title</label>
+      <input type="text" class="add-input" id="r-title" placeholder="e.g. Doctor appointment" maxlength="80">
+      <div class="add-field-err" id="r-title-err">Please enter a title.</div>
 
-      <!-- Daily already set -->
-      <div id="daily-active" style="display:none">
-        <div class="daily-set-box" style="margin-bottom:10px">
-          <div style="flex:1">
-            <div style="font-size:.88rem;font-weight:600;color:#164E63" id="daily-active-title">Take medicine</div>
-            <div style="font-size:.76rem;color:#0891B2;margin-top:2px" id="daily-active-sub">Daily at 8:00 AM · 28 days left</div>
-          </div>
-          <button class="btn btn-sm btn-danger" onclick="onDeleteDailyReminder()">Remove</button>
-        </div>
-        <div class="daily-days-bar">
-          <div class="daily-days-fill" id="daily-bar-fill" style="width:10%"></div>
-        </div>
-        <div style="display:flex;justify-content:space-between;margin-top:4px;font-size:.70rem;color:#A5F3FC">
-          <span>Day 1</span>
-          <span id="daily-bar-label">Day 2 / 30</span>
-          <span>Day 30</span>
-        </div>
-      </div>
-    </div>
+      <label class="add-label">Date &amp; Time</label>
+      <input type="datetime-local" class="add-input" id="r-time">
+      <div class="add-field-err" id="r-time-err">Choose a future time.</div>
 
-    <!-- Add reminder tile -->
-    <div class="tile" style="grid-column:unset;margin-bottom:14px" id="add-tile">
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px">
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="#6366F1" stroke-width="1.6" stroke-linecap="round"/></svg>
-        <span style="font-size:.84rem;font-weight:600;color:#4338CA">New reminder</span>
-        <span id="slot-warning" style="margin-left:auto;font-size:.74rem;color:#F59E0B;display:none">
-          ⚠ All slots used
+      <label class="add-label">Repeat</label>
+      <select class="add-input" id="r-recur">
+        <option value="none">No repeat</option>
+        <option value="weekly">Weekly</option>
+        <option value="monthly">Monthly</option>
+      </select>
+
+      <label class="add-label">Description (optional)</label>
+      <input type="text" class="add-input" id="r-desc" placeholder="Any notes...">
+
+      <div class="add-toggle-row">
+        <span class="add-toggle-lbl">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" style="vertical-align:middle;margin-right:4px" aria-hidden="true"><path d="M6 1.5a3 3 0 0 1 3 3c0 1.5-.4 2.5-.8 3H3.8C3.4 7 3 6 3 4.5a3 3 0 0 1 3-3z" stroke="#fff" stroke-width="1.1"/></svg>
+          Telegram notify
         </span>
+        <button class="toggle on" id="tog-telegram" onclick="toggleBtn(this)" aria-pressed="true">
+          <div class="toggle-knob"></div>
+        </button>
       </div>
-      <div class="form-row">
-        <div>
-          <label class="form-label">Title *</label>
-          <input type="text" id="r-title" class="np" placeholder="e.g. Doctor appointment" maxlength="80">
-          <div class="field-err" id="r-title-err">Please enter a title.</div>
-        </div>
+      <div class="add-toggle-row">
+        <span class="add-toggle-lbl">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" style="vertical-align:middle;margin-right:4px" aria-hidden="true"><rect x="1" y="2.5" width="10" height="7" rx="2" stroke="#fff" stroke-width="1.1"/><path d="M1 4.5l5 3 5-3" stroke="#fff" stroke-width="1.1"/></svg>
+          Browser notify
+        </span>
+        <button class="toggle" id="tog-browser" onclick="toggleBtn(this)" aria-pressed="false">
+          <div class="toggle-knob"></div>
+        </button>
       </div>
-      <div class="form-row">
-        <div>
-          <label class="form-label">Description (optional)</label>
-          <textarea id="r-desc" class="np" placeholder="Any extra notes..."></textarea>
-        </div>
-      </div>
-      <div class="form-row two">
-        <div>
-          <label class="form-label">Date &amp; Time *</label>
-          <input type="datetime-local" id="r-time" class="np">
-          <div class="field-err" id="r-time-err">Choose a future time.</div>
-        </div>
-        <div>
-          <label class="form-label">Repeat</label>
-          <select id="r-recur" class="np">
-            <option value="none">No repeat</option>
-            <option value="weekly">Weekly</option>
-            <option value="monthly">Monthly</option>
-          </select>
-        </div>
-      </div>
-      <button class="btn btn-indigo btn-full" id="add-btn" onclick="onAddReminder()">
-        <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M6.5 2v9M2 6.5h9" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>
-        Add Reminder
-      </button>
+
+      <button class="add-submit" id="add-btn" onclick="onAddReminder()">+ Add Reminder</button>
+      <div class="slot-warn" id="slot-warn-text">All slots used — delete one first</div>
     </div>
+  </div>
 
-  </div><!-- /dashboard -->
+</div><!-- /dashboard -->
 </main>
-
-<footer>
-  <span>TeleRemind · Telegram bot + Cloudflare Workers + Firebase</span>
-  <span>·</span>
-  <a href="https://t.me/Reminder_tiny_bot" target="_blank">@Reminder_tiny_bot</a>
-  <span>·</span>
-  <a href="https://wondermayank.github.io" target="_blank">wondermayank</a>
-</footer>
 
 <script>
 /* ── CONFIG ── */
-const WORKER_URL = 'https://teleremind-worker.commercesehoga.workers.dev';
+const WORKER_URL  = 'https://teleremind-worker.commercesehoga.workers.dev';
 const MAX_REGULAR = 2;
 const DAILY_KEY   = 'teleremind_daily';
 
 /* ── STATE ── */
 let currentUser  = null;
 let allReminders = [];
-let currentTab   = 'upcoming';
+let currentPeriod = 'daily';
+let areaChart = null, donutChart = null;
+let countdownInterval = null;
 
 /* ── INIT ── */
 document.addEventListener('DOMContentLoaded', () => {
   const saved = localStorage.getItem('teleremind_username');
-  if (saved) { setCheckingBadge(); checkUser(saved); }
-  else showConnect();
+  if (saved) checkUser(saved);
+  else showConnectScreen();
+  checkNotifPermission();
   setInterval(() => { if (currentUser) refreshReminders(); }, 60000);
+  setInterval(tickCountdowns, 1000);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && currentUser) refreshReminders();
   });
 });
 
-/* ── BADGE ── */
-function setCheckingBadge(){ setBadge('checking','Checking...') }
-function setConnectedBadge(u){ setBadge('connected','@'+u) }
-function setDisconnectedBadge(){ setBadge('disconnected','Not Connected') }
-function setBadge(cls,txt){
-  const b = document.getElementById('status-badge');
-  b.className = 'status-badge '+cls;
-  document.getElementById('badge-text').textContent = txt;
-}
-
-/* ── CONNECT ── */
-function showConnect(){
+/* ── CONNECT / DISCONNECT ── */
+function showConnectScreen(){
   document.getElementById('connect-screen').style.display = 'block';
   document.getElementById('dashboard').style.display = 'none';
-  setDisconnectedBadge();
+  document.getElementById('tg-chip').style.display = 'none';
+  document.getElementById('notif-btn').style.display = 'none';
+  document.getElementById('nav-connect-btn').style.display = 'flex';
 }
+function showConnect(){ showConnectScreen(); }
 
 async function onConnect(){
   const raw = document.getElementById('username-input').value;
@@ -564,11 +524,11 @@ async function onConnect(){
     if (data.connected){
       localStorage.setItem('teleremind_username', username);
       onUserConnected({ username, first_name: data.first_name || username });
-      showToast('success',`Connected as @${username}!`);
-    } else if (data.reason === 'inactive'){
-      showToast('error','Account inactive. Send /start to the bot first.');
+      showToast('success', `Connected as @${username}!`);
     } else {
-      showToast('error','Username not found. Open @Reminder_tiny_bot → send /start → try again.');
+      showToast('error', data.reason === 'inactive'
+        ? 'Account inactive. Send /start to the bot.'
+        : 'Not found. Open @Reminder_tiny_bot → /start → try again.');
     }
   } catch(e){ showToast('error','Could not reach server. Please try again.'); }
   resetBtn(btn,'Check Connection');
@@ -578,213 +538,338 @@ async function checkUser(username){
   try {
     const data = await apiGet(`/check-user?username=${username}`);
     if (data.connected) onUserConnected({ username, first_name: data.first_name || username });
-    else { localStorage.removeItem('teleremind_username'); showConnect(); }
-  } catch(e){ localStorage.removeItem('teleremind_username'); showConnect(); }
+    else { localStorage.removeItem('teleremind_username'); showConnectScreen(); }
+  } catch(e){ localStorage.removeItem('teleremind_username'); showConnectScreen(); }
 }
 
 function onUserConnected(user){
   currentUser = user;
-  setConnectedBadge(user.username);
   document.getElementById('connect-screen').style.display = 'none';
   document.getElementById('dashboard').style.display = 'block';
-  document.getElementById('user-avatar').textContent = (user.first_name || user.username)[0].toUpperCase();
-  document.getElementById('user-name').textContent = `Hello, ${user.first_name || user.username}!`;
-  document.getElementById('user-username').textContent = user.username;
+  document.getElementById('tg-chip').style.display = 'flex';
+  document.getElementById('notif-btn').style.display = 'flex';
+  document.getElementById('nav-connect-btn').style.display = 'none';
+  document.getElementById('tg-avatar').textContent = (user.first_name||user.username)[0].toUpperCase();
+  document.getElementById('tg-name').textContent = '@'+(user.username);
+  initCharts();
   refreshReminders();
-  renderDailySection();
 }
 
-function onDisconnect(){
-  localStorage.removeItem('teleremind_username');
-  currentUser = null; allReminders = [];
-  showConnect();
+/* ── PERIOD SWITCH ── */
+function switchPeriod(p, btn){
+  currentPeriod = p;
+  document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  updateChartData();
 }
 
-/* ── DAILY REMINDER ── */
-function getDailyMeta(){ try{ return JSON.parse(localStorage.getItem(DAILY_KEY)||'null'); } catch{ return null; } }
-function setDailyMeta(m){ localStorage.setItem(DAILY_KEY, JSON.stringify(m)); }
-function clearDailyMeta(){ localStorage.removeItem(DAILY_KEY); }
-
-function renderDailySection(){
-  const meta = getDailyMeta();
-  if (meta && currentUser && meta.username === currentUser.username){
-    const daysLeft = Math.max(0, Math.ceil((new Date(meta.endISO) - new Date()) / 86400000));
-    if (daysLeft <= 0){ clearDailyMeta(); renderDailySection(); return; }
-    const daysPassed = 30 - daysLeft;
-    const pct = Math.round((daysPassed / 30) * 100);
-    document.getElementById('daily-form').style.display   = 'none';
-    document.getElementById('daily-active').style.display = 'block';
-    document.getElementById('daily-active-title').textContent = meta.title;
-    document.getElementById('daily-active-sub').textContent   = `Daily at ${meta.time} · ${daysLeft} day${daysLeft!==1?'s':''} remaining`;
-    document.getElementById('daily-bar-fill').style.width      = pct+'%';
-    document.getElementById('daily-bar-label').textContent     = `Day ${daysPassed+1} / 30`;
-    document.getElementById('qp-daily').classList.add('on');
-    document.getElementById('stat-daily-days').textContent = daysLeft;
-    document.getElementById('stat-daily-sub').textContent  = 'days remaining';
-  } else {
-    document.getElementById('daily-form').style.display   = 'block';
-    document.getElementById('daily-active').style.display = 'none';
-    document.getElementById('qp-daily').classList.remove('on');
-    document.getElementById('stat-daily-days').textContent = '—';
-    document.getElementById('stat-daily-sub').textContent  = 'not set';
-  }
-}
-
-async function onAddDailyReminder(){
-  const title = document.getElementById('d-title').value.trim();
-  const time  = document.getElementById('d-time').value;
-  const te  = document.getElementById('d-title-err');
-  const te2 = document.getElementById('d-time-err');
-  let ok = true;
-  if (!title){ showFieldErr(te,'Please enter a title.'); ok=false; } else hideFieldErr(te);
-  if (!time) { showFieldErr(te2,'Please choose a time.'); ok=false; } else hideFieldErr(te2);
-  if (!ok) return;
-  const btn = document.getElementById('daily-add-btn');
-  setLoadingBtn(btn,'Setting up...');
-  const now = new Date();
-  const [hh,mm] = time.split(':').map(Number);
-  const firstFire = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0);
-  if (firstFire <= now) firstFire.setDate(firstFire.getDate()+1);
-  const endDate = new Date(firstFire); endDate.setDate(endDate.getDate()+30);
-  try {
-    const res = await apiPost('/save-reminder',{ username:currentUser.username, title, description:'Daily reminder — 30-day series', remind_at:firstFire.toISOString(), recurrence:'daily' });
-    if (res.success){
-      setDailyMeta({ id:res.id, title, time:fmt12(hh,mm), startISO:firstFire.toISOString(), endISO:endDate.toISOString(), username:currentUser.username });
-      showToast('success',`Daily reminder set! Every day at ${fmt12(hh,mm)} for 30 days.`);
-      document.getElementById('d-title').value='';
-      document.getElementById('d-time').value='';
-      renderDailySection(); refreshReminders();
-    } else showToast('error', res.error||'Failed to save.');
-  } catch(e){ showToast('error','Could not reach server.'); }
-  resetBtn(btn,'Set Daily Reminder (30 Days)');
-}
-
-async function onDeleteDailyReminder(){
-  if (!confirm('Remove the daily reminder series?')) return;
-  const meta = getDailyMeta(); if (!meta) return;
-  try {
-    await apiDelete('/delete-reminder',{ id:meta.id, username:currentUser.username });
-    clearDailyMeta();
-    showToast('info','Daily reminder removed.');
-    renderDailySection(); refreshReminders();
-  } catch(e){ showToast('error','Failed to delete.'); }
-}
-
-/* ── ADD REGULAR REMINDER ── */
-async function onAddReminder(){
-  const regularCount = allReminders.filter(r=>!r.is_sent&&!r.is_deleted&&r.recurrence!=='daily').length;
-  if (regularCount >= MAX_REGULAR){ showToast('error',`Only ${MAX_REGULAR} reminders allowed. Delete one first.`); return; }
-  const title  = document.getElementById('r-title').value.trim();
-  const desc   = document.getElementById('r-desc').value.trim();
-  const timeV  = document.getElementById('r-time').value;
-  const recur  = document.getElementById('r-recur').value;
-  const te  = document.getElementById('r-title-err');
-  const te2 = document.getElementById('r-time-err');
-  let ok = true;
-  if (!title){ showFieldErr(te,'Please enter a title.'); ok=false; } else hideFieldErr(te);
-  if (!timeV){ showFieldErr(te2,'Choose a future date & time.'); ok=false; }
-  else {
-    const chosen = new Date(timeV);
-    if (chosen <= new Date(Date.now()+2*60000)){ showFieldErr(te2,'Must be at least 2 minutes in the future.'); ok=false; }
-    else hideFieldErr(te2);
-  }
-  if (!ok) return;
-  const btn = document.getElementById('add-btn');
-  setLoadingBtn(btn,'Saving...');
-  try {
-    const res = await apiPost('/save-reminder',{ username:currentUser.username, title, description:desc, remind_at:new Date(timeV).toISOString(), recurrence:recur });
-    if (res.success){
-      document.getElementById('r-title').value='';
-      document.getElementById('r-desc').value='';
-      document.getElementById('r-time').value='';
-      document.getElementById('r-recur').value='none';
-      showToast('success','Reminder saved! You\'ll get a Telegram message.');
-      refreshReminders();
-    } else showToast('error', res.error||'Failed to save.');
-  } catch(e){ showToast('error','Could not reach server.'); }
-  resetBtn(btn,'Add Reminder');
-}
-
-/* ── LOAD / REFRESH ── */
+/* ── REFRESH ── */
 async function refreshReminders(){
   if (!currentUser) return;
   try {
     const data = await apiGet(`/get-reminders?username=${currentUser.username}`);
     allReminders = Array.isArray(data) ? data : (data.reminders||[]);
-    renderLists(); updateStats(); renderDailySection();
-    document.getElementById('sync-line').textContent = 'synced just now';
+    renderTable();
+    updateStatCards();
+    updateChartData();
+    updateSlotState();
   } catch(e){}
 }
 
-/* ── RENDER ── */
-function renderLists(){
-  const upcoming = allReminders.filter(r=>!r.is_sent&&!r.is_deleted);
-  const sent     = allReminders.filter(r=> r.is_sent&&!r.is_deleted);
-  document.getElementById('cnt-up').textContent   = upcoming.length;
-  document.getElementById('cnt-sent').textContent = sent.length;
-  renderReminderList('list-upcoming', upcoming, false);
-  renderReminderList('list-sent',     sent,     true);
+/* ── STAT CARDS ── */
+function updateStatCards(){
+  const now = new Date();
+  const weekAgo   = new Date(now - 7*864e5);
+  const monthAgo  = new Date(now.getFullYear(), now.getMonth(), 1);
+  const monthly   = allReminders.filter(r => new Date(r.created_at) >= monthAgo).length;
+  const weekly    = allReminders.filter(r => new Date(r.created_at) >= weekAgo).length;
+
+  document.getElementById('sc-monthly').textContent = monthly;
+  document.getElementById('sc-weekly').textContent  = weekly;
+
+  // Mini bars for monthly
+  renderMiniBars('monthly-bars', monthly);
+  renderMiniBars('weekly-bars',  weekly);
+
+  // Daily reminder countdown
+  const dailyMeta = getDailyMeta();
+  if (dailyMeta && currentUser && dailyMeta.username === currentUser.username){
+    const dLeft = Math.max(0,Math.ceil((new Date(dailyMeta.endISO)-now)/864e5));
+    document.getElementById('sc-daily1-title').textContent = dailyMeta.title;
+    document.getElementById('sc-daily1-sub').textContent   = `${dLeft} days left`;
+  } else {
+    document.getElementById('sc-daily1-title').textContent = 'Not set';
+    document.getElementById('sc-daily1-countdown').textContent = '—';
+    document.getElementById('sc-daily1-sub').textContent  = 'Set a daily reminder';
+  }
+
+  // Next upcoming reminder
+  const upcoming = allReminders
+    .filter(r => !r.is_sent && !r.is_deleted && new Date(r.remind_at) > now)
+    .sort((a,b) => new Date(a.remind_at) - new Date(b.remind_at));
+  if (upcoming.length){
+    document.getElementById('sc-next-title').textContent = upcoming[0].title.slice(0,18)+(upcoming[0].title.length>18?'…':'');
+    document.getElementById('sc-next-sub').textContent   = fmtDate(new Date(upcoming[0].remind_at));
+  } else {
+    document.getElementById('sc-next-title').textContent    = '—';
+    document.getElementById('sc-next-countdown').textContent = '—';
+    document.getElementById('sc-next-sub').textContent      = 'No upcoming';
+  }
 }
 
-function renderReminderList(containerId, items, isSent){
-  const el = document.getElementById(containerId);
-  if (!items.length){ el.innerHTML = `<div class="empty">${isSent?'No sent reminders yet':'No upcoming reminders — add one below!'}</div>`; return; }
-  el.innerHTML = items.map(r => reminderRow(r, isSent)).join('');
+function renderMiniBars(id, total){
+  const el = document.getElementById(id);
+  const max = Math.max(total, 5);
+  const vals = Array.from({length:6}, (_,i) => Math.round((Math.random()*.8+.2)*total*(i+1)/6));
+  vals[vals.length-1] = total;
+  el.innerHTML = vals.map(v => `<div class="sc-bar" style="height:${Math.max(4,Math.round(v/max*28))}px"></div>`).join('');
 }
 
-function reminderRow(r, isSent){
-  const isDaily = r.recurrence === 'daily';
-  const tag = r.recurrence && r.recurrence!=='none'
-    ? `<span class="rc-tag ${isDaily?'daily-tag':''}">${cap(r.recurrence)}</span>` : '';
-  const time = isSent
-    ? `sent ${fmtDate(new Date(r.sent_at||r.remind_at))}`
-    : fmtDate(new Date(r.remind_at));
-  const del = !isSent
-    ? `<span class="rc-del" onclick="onDelete('${r.id}')" title="Delete">×</span>` : '';
-  return `<div class="rc${isSent?' rc-sent':''}" id="rc-${r.id}">
-    <div class="rc-pip${isDaily?' daily':''}"></div>
-    <div class="rc-title">${esc(r.title)}${tag}</div>
-    <div class="rc-time">${time}</div>
-    ${del}
-  </div>`;
+/* ── COUNTDOWNS ── */
+function tickCountdowns(){
+  const now = new Date();
+
+  // Daily countdown
+  const dailyMeta = getDailyMeta();
+  if (dailyMeta && currentUser && dailyMeta.username === currentUser.username){
+    const diff = new Date(dailyMeta.startISO) - now;
+    if (diff > 0) document.getElementById('sc-daily1-countdown').textContent = fmtCountdown(diff);
+    else document.getElementById('sc-daily1-countdown').textContent = 'Active now';
+  }
+
+  // Next reminder countdown
+  const upcoming = allReminders
+    .filter(r => !r.is_sent && !r.is_deleted && new Date(r.remind_at) > now)
+    .sort((a,b) => new Date(a.remind_at) - new Date(b.remind_at));
+  if (upcoming.length){
+    const diff = new Date(upcoming[0].remind_at) - now;
+    document.getElementById('sc-next-countdown').textContent = diff > 0 ? fmtCountdown(diff) : 'Now!';
+  }
 }
 
-function updateStats(){
+function fmtCountdown(ms){
+  const s = Math.floor(ms/1000), m = Math.floor(s/60), h = Math.floor(m/60), d = Math.floor(h/24);
+  if (d>0) return `${d}d ${h%24}h`;
+  return `${String(h%24).padStart(2,'0')}:${String(m%60).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+}
+
+/* ── CHARTS ── */
+function initCharts(){
+  // Area chart
+  const actx = document.getElementById('area-chart').getContext('2d');
+  const gradC = actx.createLinearGradient(0,0,0,140);
+  gradC.addColorStop(0,'rgba(124,58,237,0.3)'); gradC.addColorStop(1,'rgba(124,58,237,0.0)');
+  const gradM = actx.createLinearGradient(0,0,0,140);
+  gradM.addColorStop(0,'rgba(236,72,153,0.2)'); gradM.addColorStop(1,'rgba(236,72,153,0.0)');
+  areaChart = new Chart(actx,{
+    type:'line',
+    data:{ labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+      datasets:[
+        {label:'Completed',data:[2,3,2,4,3,5,4],borderColor:'#7C3AED',backgroundColor:gradC,tension:.4,fill:true,pointBackgroundColor:'#7C3AED',pointRadius:3},
+        {label:'Missed',data:[1,0,1,0,2,1,0],borderColor:'#EC4899',backgroundColor:gradM,tension:.4,fill:true,pointBackgroundColor:'#EC4899',pointRadius:3}
+      ]},
+    options:{responsive:true,plugins:{legend:{display:false}},scales:{
+      x:{grid:{display:false},ticks:{font:{size:10},color:'#bbb'}},
+      y:{grid:{color:'#F4F2FB'},ticks:{font:{size:10},color:'#bbb'},beginAtZero:true}
+    }}
+  });
+
+  // Donut chart
+  const dctx = document.getElementById('donut-chart').getContext('2d');
+  donutChart = new Chart(dctx,{
+    type:'doughnut',
+    data:{ labels:['Completed','Pending','Missed'],
+      datasets:[{data:[55,33,12],backgroundColor:['#10B981','#7C3AED','#EC4899'],borderWidth:0,hoverOffset:4}]},
+    options:{cutout:'72%',plugins:{legend:{display:false}},responsive:true}
+  });
+  updateDonutStats(55,33,12);
+}
+
+function updateChartData(){
+  if (!areaChart || !donutChart) return;
+  const sent    = allReminders.filter(r=>r.is_sent&&!r.is_deleted).length;
+  const pending = allReminders.filter(r=>!r.is_sent&&!r.is_deleted).length;
+  const missed  = 0; // no miss logic yet — always 0
+  donutChart.data.datasets[0].data = [sent, pending, missed || 1];
+  donutChart.update();
+  updateDonutStats(sent, pending, missed);
+}
+
+function updateDonutStats(c,p,m){
+  document.getElementById('d-complete').textContent = c;
+  document.getElementById('d-pending').textContent  = p;
+  document.getElementById('d-missed').textContent   = m;
+}
+
+function switchChart(period, btn){
+  document.querySelectorAll('.chart-tab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const weekLabels  = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const monthLabels = ['W1','W2','W3','W4'];
+  areaChart.data.labels = period==='week' ? weekLabels : monthLabels;
+  areaChart.data.datasets[0].data = period==='week'
+    ? [2,3,2,4,3,5,4] : [8,12,9,14];
+  areaChart.data.datasets[1].data = period==='week'
+    ? [1,0,1,0,2,1,0] : [3,1,2,0];
+  areaChart.update();
+}
+
+/* ── TABLE ── */
+function renderTable(){
+  const active = allReminders.filter(r=>!r.is_deleted&&!r.is_sent);
+  const tbody  = document.getElementById('reminders-tbody');
+  if (!active.length){
+    tbody.innerHTML = `<tr class="empty-row"><td colspan="6">No active reminders — add one on the right!</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = active.map((r,i) => {
+    const recLbl  = r.recurrence === 'none' ? 'Once' : cap(r.recurrence);
+    const recBadge = r.recurrence === 'daily'   ? 'st-daily'
+                   : r.recurrence === 'weekly'  ? 'st-weekly'
+                   : r.recurrence === 'monthly' ? 'st-monthly' : 'st-active';
+    return `<tr>
+      <td style="color:#bbb;font-size:.78rem">${i+1}</td>
+      <td style="font-weight:500;max-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.title)}</td>
+      <td style="color:#888;white-space:nowrap">${fmtDate(new Date(r.remind_at))}</td>
+      <td><span class="status-badge ${recBadge}">${recLbl}</span></td>
+      <td><span class="status-badge st-active">Active</span></td>
+      <td><button class="cancel-btn" onclick="onDelete('${r.id}')">✕ Cancel</button></td>
+    </tr>`;
+  }).join('');
+}
+
+/* ── SLOT STATE ── */
+function updateSlotState(){
   const regular = allReminders.filter(r=>!r.is_sent&&!r.is_deleted&&r.recurrence!=='daily').length;
-  const totalSent = allReminders.filter(r=>r.is_sent&&!r.is_deleted).length;
-  document.getElementById('stat-regular').textContent = `${regular}/2`;
-  document.getElementById('stat-sent').textContent    = totalSent;
-  document.getElementById('qp1').classList.toggle('on', regular>=1);
-  document.getElementById('qp2').classList.toggle('on', regular>=2);
-  const addBtn = document.getElementById('add-btn');
-  const slotWarn = document.getElementById('slot-warning');
-  if (regular >= MAX_REGULAR){ addBtn.disabled=true; slotWarn.style.display='inline'; }
-  else { addBtn.disabled=false; slotWarn.style.display='none'; }
+  const addBtn  = document.getElementById('add-btn');
+  const warn    = document.getElementById('slot-warn');
+  const warnTxt = document.getElementById('slot-warn-text');
+  if (regular >= MAX_REGULAR){
+    addBtn.disabled = true;
+    warn.style.display = 'inline';
+    warnTxt.style.display = 'block';
+  } else {
+    addBtn.disabled = false;
+    warn.style.display = 'none';
+    warnTxt.style.display = 'none';
+  }
+}
+
+/* ── ADD REMINDER ── */
+async function onAddReminder(){
+  const regular = allReminders.filter(r=>!r.is_sent&&!r.is_deleted&&r.recurrence!=='daily').length;
+  if (regular >= MAX_REGULAR){ showToast('error','Slots full — delete one first.'); return; }
+  const title = document.getElementById('r-title').value.trim();
+  const timeV = document.getElementById('r-time').value;
+  const recur = document.getElementById('r-recur').value;
+  const desc  = document.getElementById('r-desc').value.trim();
+  const te  = document.getElementById('r-title-err');
+  const te2 = document.getElementById('r-time-err');
+  let ok = true;
+  if (!title){ showFieldErr2(te,'Please enter a title.'); ok=false; } else hideFieldErr2(te);
+  if (!timeV){ showFieldErr2(te2,'Choose a future date & time.'); ok=false; }
+  else { const ch=new Date(timeV); if(ch<=new Date(Date.now()+2*60000)){showFieldErr2(te2,'Must be at least 2 minutes ahead.');ok=false;}else hideFieldErr2(te2); }
+  if (!ok) return;
+  const btn = document.getElementById('add-btn');
+  btn.disabled = true; btn.textContent = 'Saving...';
+  try {
+    const res = await apiPost('/save-reminder',{ username:currentUser.username, title, description:desc, remind_at:new Date(timeV).toISOString(), recurrence:recur });
+    if (res.success){
+      document.getElementById('r-title').value='';
+      document.getElementById('r-time').value='';
+      document.getElementById('r-recur').value='none';
+      document.getElementById('r-desc').value='';
+      showToast('success','Reminder saved! You\'ll get a Telegram message.');
+      // Browser notification if toggled on
+      if (document.getElementById('tog-browser').classList.contains('on') && Notification.permission==='granted'){
+        scheduleLocalNotif(title, new Date(timeV));
+      }
+      refreshReminders();
+    } else showToast('error', res.error||'Failed to save.');
+  } catch(e){ showToast('error','Could not reach server.'); }
+  btn.disabled = false; btn.textContent = '+ Add Reminder';
+  updateSlotState();
 }
 
 /* ── DELETE ── */
 async function onDelete(id){
-  if (!confirm('Delete this reminder?')) return;
-  const el = document.getElementById(`rc-${id}`);
-  if (el) el.classList.add('deleting');
+  if (!confirm('Cancel this reminder?')) return;
   try {
     await apiDelete('/delete-reminder',{ id, username:currentUser.username });
     allReminders = allReminders.filter(r=>r.id!==id);
-    renderLists(); updateStats();
-    showToast('info','Reminder deleted.');
-  } catch(e){
-    if (el) el.classList.remove('deleting');
-    showToast('error','Failed to delete.');
-  }
+    renderTable(); updateStatCards(); updateChartData(); updateSlotState();
+    showToast('info','Reminder cancelled.');
+  } catch(e){ showToast('error','Failed to cancel.'); }
 }
 
-/* ── TABS ── */
-function switchTab(tab){
-  currentTab = tab;
-  document.getElementById('list-upcoming').style.display = tab==='upcoming'?'':'none';
-  document.getElementById('list-sent').style.display     = tab==='sent'    ?'':'none';
-  document.getElementById('tab-up').classList.toggle('active',   tab==='upcoming');
-  document.getElementById('tab-sent').classList.toggle('active', tab==='sent');
+/* ── DAILY META ── */
+function getDailyMeta(){ try{ return JSON.parse(localStorage.getItem(DAILY_KEY)||'null'); } catch{ return null; } }
+
+/* ── NOTIFICATION SYSTEM ── */
+function checkNotifPermission(){
+  if ('Notification' in window && Notification.permission === 'default'){
+    document.getElementById('notif-banner').style.display = 'flex';
+  }
+}
+function requestNotifPermission(){
+  Notification.requestPermission().then(p => {
+    document.getElementById('notif-banner').style.display = 'none';
+    if (p==='granted') showToast('success','Browser notifications enabled!');
+  });
+}
+function scheduleLocalNotif(title, fireDate){
+  const ms = fireDate - Date.now();
+  if (ms > 0) setTimeout(() => {
+    if (Notification.permission==='granted'){
+      new Notification('⏰ ' + title, { body:'TeleRemind — your reminder is due!', icon:'/icon.png' });
+    }
+  }, ms);
+}
+
+function openNotifModal(){ document.getElementById('notif-modal').classList.add('open'); }
+function closeNotifModal(){ document.getElementById('notif-modal').classList.remove('open'); }
+
+async function sendNotification(){
+  const title   = document.getElementById('notif-title').value.trim();
+  const msg     = document.getElementById('notif-msg').value.trim();
+  const browser = document.getElementById('notif-browser').checked;
+  const telegram = document.getElementById('notif-telegram').checked;
+  if (!title){ showToast('error','Please enter a title.'); return; }
+  if (!msg)  { showToast('error','Please enter a message.'); return; }
+
+  // Browser notification
+  if (browser){
+    if (Notification.permission !== 'granted'){
+      await Notification.requestPermission();
+    }
+    if (Notification.permission === 'granted'){
+      new Notification(title, { body: msg, icon: '/icon.png' });
+    }
+  }
+
+  // Telegram notification (sends to connected user)
+  if (telegram && currentUser){
+    try {
+      await apiPost('/save-reminder',{
+        username: currentUser.username,
+        title: `📢 ${title}`,
+        description: msg,
+        remind_at: new Date(Date.now() + 5000).toISOString(),
+        recurrence: 'none'
+      });
+    } catch(e){}
+  }
+
+  showToast('success', `Notification sent${browser?' to browser':''}${telegram&&browser?' and':' to'}${telegram?' Telegram':''}!`);
+  document.getElementById('notif-title').value = '';
+  document.getElementById('notif-msg').value   = '';
+  closeNotifModal();
+}
+
+/* ── TOGGLE ── */
+function toggleBtn(btn){
+  btn.classList.toggle('on');
+  btn.setAttribute('aria-pressed', btn.classList.contains('on'));
 }
 
 /* ── API ── */
@@ -794,12 +879,12 @@ async function apiGet(path){
   return res.json();
 }
 async function apiPost(path, body){
-  const res = await fetch(WORKER_URL+path,{ method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) });
+  const res = await fetch(WORKER_URL+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   if (!res.ok){ const e=await res.json().catch(()=>({})); throw Object.assign(new Error(e.error||'failed'),{data:e}); }
   return res.json();
 }
 async function apiDelete(path, body){
-  const res = await fetch(WORKER_URL+path,{ method:'DELETE', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) });
+  const res = await fetch(WORKER_URL+path,{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   if (!res.ok) throw new Error('HTTP '+res.status);
   return res.json();
 }
@@ -809,33 +894,29 @@ function setLoadingBtn(btn,txt){ btn._orig=btn.innerHTML; btn.disabled=true; btn
 function resetBtn(btn,txt){ btn.disabled=false; btn.innerHTML=btn._orig||txt; }
 function showFieldErr(el,msg){ el.textContent=msg; el.classList.add('show'); }
 function hideFieldErr(el){ el.classList.remove('show'); }
+function showFieldErr2(el,msg){ el.textContent=msg; el.classList.add('show'); }
+function hideFieldErr2(el){ el.classList.remove('show'); }
 function esc(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 function cap(s){ return s?s[0].toUpperCase()+s.slice(1):''; }
-function fmt12(h,m){ const ap=h>=12?'PM':'AM'; const hr=h%12||12; return `${hr}:${String(m).padStart(2,'0')} ${ap}`; }
 function fmtDate(d){
   if (!d||isNaN(d)) return '';
   const now=new Date(), today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
-  const target=new Date(d.getFullYear(),d.getMonth(),d.getDate());
-  const diff=Math.round((target-today)/86400000);
+  const tgt=new Date(d.getFullYear(),d.getMonth(),d.getDate());
+  const diff=Math.round((tgt-today)/864e5);
   const t=d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:true});
   if (diff===0) return `Today ${t}`;
   if (diff===1) return `Tomorrow ${t}`;
-  if (diff===-1) return `Yesterday ${t}`;
   return d.toLocaleDateString('en-IN',{day:'numeric',month:'short'})+' '+t;
 }
 
 /* ── TOAST ── */
 function showToast(type,msg){
-  const icons={
-    success:`<svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2.5 7l3 3 6-6" stroke="#4F46E5" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-    error:`<svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 3l8 8M11 3l-8 8" stroke="#DC2626" stroke-width="1.6" stroke-linecap="round"/></svg>`,
-    info:`<svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5.5" stroke="#4338CA" stroke-width="1.3"/><path d="M7 6v4M7 4.5v.5" stroke="#4338CA" stroke-width="1.4" stroke-linecap="round"/></svg>`
-  };
+  const icons={ success:'✓', error:'✕', info:'ℹ' };
   const el=document.createElement('div');
   el.className=`toast ${type}`;
-  el.innerHTML=`${icons[type]||''}<span>${esc(msg)}</span>`;
+  el.innerHTML=`<span>${icons[type]||''}</span><span>${esc(msg)}</span>`;
   document.getElementById('toast-container').appendChild(el);
-  setTimeout(()=>{ el.classList.add('hiding'); setTimeout(()=>el.remove(),300); },3500);
+  setTimeout(()=>{ el.classList.add('hiding'); setTimeout(()=>el.remove(),300); },3800);
 }
 </script>
 </body>
